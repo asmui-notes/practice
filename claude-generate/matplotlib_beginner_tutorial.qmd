@@ -1,0 +1,351 @@
+---
+title: "Matplotlib Tutorial for Beginners"
+author: "Python Programming Tutorial"
+format: html
+jupyter: python3
+---
+
+# Introduction to Matplotlib
+
+Matplotlib is the most popular plotting library in Python. It provides a flexible way to create static, animated, and interactive visualizations. This tutorial will introduce you to the fundamentals of creating charts and graphs with Matplotlib.
+
+## Installing Matplotlib
+
+First, you need to install matplotlib if you haven't already:
+
+```bash
+pip install matplotlib
+```
+
+## Basic Concepts
+
+Matplotlib has two main interfaces:
+- **pyplot**: A MATLAB-like interface (simpler, procedural)
+- **Object-oriented interface**: More control and flexibility
+
+We'll focus on `pyplot` for beginners, using the common alias `plt`.
+
+## Your First Plot
+
+Let's create a simple line plot:
+
+```{python}
+import matplotlib.pyplot as plt
+
+# Data
+x = [1, 2, 3, 4, 5]
+y = [2, 4, 6, 8, 10]
+
+# Create plot
+plt.plot(x, y)
+plt.title("My First Plot")
+plt.xlabel("X-axis")
+plt.ylabel("Y-axis")
+plt.show()
+```
+
+## Types of Plots
+
+### 1. Line Plot
+
+Line plots are great for showing trends over time:
+
+```{python}
+import matplotlib.pyplot as plt
+import numpy as np
+
+# Generate data
+x = np.linspace(0, 10, 100)
+y = np.sin(x)
+
+# Create line plot
+plt.plot(x, y, color='blue', linewidth=2, label='sin(x)')
+plt.title("Sine Wave")
+plt.xlabel("X")
+plt.ylabel("Y")
+plt.legend()
+plt.grid(True)
+plt.show()
+```
+
+### 2. Scatter Plot
+
+Scatter plots show relationships between two variables:
+
+```{python}
+# Generate random data
+np.random.seed(42)
+x = np.random.randn(50)
+y = np.random.randn(50)
+colors = np.random.rand(50)
+sizes = 1000 * np.random.rand(50)
+
+# Create scatter plot
+plt.scatter(x, y, c=colors, s=sizes, alpha=0.5, cmap='viridis')
+plt.colorbar()
+plt.title("Scatter Plot Example")
+plt.xlabel("X values")
+plt.ylabel("Y values")
+plt.show()
+```
+
+### 3. Bar Chart
+
+Bar charts are useful for comparing categories:
+
+```{python}
+# Data
+categories = ['Python', 'Java', 'C++', 'JavaScript', 'Go']
+values = [85, 70, 60, 75, 55]
+
+# Create bar chart
+plt.bar(categories, values, color='skyblue', edgecolor='navy')
+plt.title("Programming Language Popularity")
+plt.xlabel("Language")
+plt.ylabel("Popularity Score")
+plt.xticks(rotation=45)
+plt.tight_layout()
+plt.show()
+```
+
+### 4. Histogram
+
+Histograms show the distribution of data:
+
+```{python}
+# Generate random data
+data = np.random.randn(1000)
+
+# Create histogram
+plt.hist(data, bins=30, color='green', alpha=0.7, edgecolor='black')
+plt.title("Normal Distribution Histogram")
+plt.xlabel("Value")
+plt.ylabel("Frequency")
+plt.grid(axis='y', alpha=0.3)
+plt.show()
+```
+
+### 5. Pie Chart
+
+Pie charts show proportions:
+
+```{python}
+# Data
+labels = ['Python', 'JavaScript', 'Java', 'C++', 'Others']
+sizes = [35, 25, 20, 10, 10]
+colors = ['#ff9999', '#66b3ff', '#99ff99', '#ffcc99', '#ff99cc']
+explode = (0.1, 0, 0, 0, 0)  # explode the 1st slice
+
+# Create pie chart
+plt.pie(sizes, explode=explode, labels=labels, colors=colors,
+        autopct='%1.1f%%', shadow=True, startangle=90)
+plt.axis('equal')
+plt.title("Programming Language Usage")
+plt.show()
+```
+
+## Customizing Plots
+
+### Colors and Styles
+
+```{python}
+x = np.linspace(0, 10, 100)
+
+# Different line styles and colors
+plt.plot(x, np.sin(x), 'r-', label='sin(x) - solid red')
+plt.plot(x, np.cos(x), 'b--', label='cos(x) - dashed blue')
+plt.plot(x, np.sin(x) * np.cos(x), 'g:', linewidth=3, label='sin(x)*cos(x) - dotted green')
+
+plt.title("Multiple Line Styles")
+plt.xlabel("X")
+plt.ylabel("Y")
+plt.legend()
+plt.grid(True, alpha=0.3)
+plt.show()
+```
+
+### Figure Size and DPI
+
+```{python}
+# Create figure with custom size
+plt.figure(figsize=(10, 6), dpi=100)
+
+x = np.linspace(0, 2*np.pi, 100)
+plt.plot(x, np.sin(x), label='sin(x)')
+plt.plot(x, np.cos(x), label='cos(x)')
+
+plt.title("Custom Figure Size", fontsize=16)
+plt.xlabel("X", fontsize=12)
+plt.ylabel("Y", fontsize=12)
+plt.legend(fontsize=10)
+plt.grid(True)
+plt.show()
+```
+
+## Subplots
+
+Create multiple plots in one figure:
+
+```{python}
+# Create 2x2 grid of subplots
+fig, axes = plt.subplots(2, 2, figsize=(12, 10))
+
+x = np.linspace(0, 5, 100)
+
+# Plot 1: Line plot
+axes[0, 0].plot(x, x**2)
+axes[0, 0].set_title('Quadratic')
+axes[0, 0].set_xlabel('x')
+axes[0, 0].set_ylabel('x²')
+axes[0, 0].grid(True)
+
+# Plot 2: Scatter plot
+axes[0, 1].scatter(x, np.sin(x), c='red', alpha=0.5)
+axes[0, 1].set_title('Scatter')
+axes[0, 1].set_xlabel('x')
+axes[0, 1].set_ylabel('sin(x)')
+axes[0, 1].grid(True)
+
+# Plot 3: Bar chart
+axes[1, 0].bar(['A', 'B', 'C', 'D'], [3, 7, 2, 5], color='green')
+axes[1, 0].set_title('Bar Chart')
+axes[1, 0].set_ylabel('Values')
+
+# Plot 4: Histogram
+axes[1, 1].hist(np.random.randn(1000), bins=20, color='purple', alpha=0.7)
+axes[1, 1].set_title('Histogram')
+axes[1, 1].set_xlabel('Value')
+axes[1, 1].set_ylabel('Frequency')
+
+plt.tight_layout()
+plt.show()
+```
+
+## Saving Figures
+
+You can save your plots in various formats:
+
+```{python}
+# Create a simple plot
+x = np.linspace(0, 10, 100)
+y = np.sin(x)
+
+plt.figure(figsize=(8, 6))
+plt.plot(x, y)
+plt.title("Saved Figure Example")
+plt.xlabel("X")
+plt.ylabel("sin(X)")
+plt.grid(True)
+
+# Save in different formats
+# plt.savefig('my_plot.png', dpi=300, bbox_inches='tight')
+# plt.savefig('my_plot.pdf', bbox_inches='tight')
+# plt.savefig('my_plot.svg', bbox_inches='tight')
+
+plt.show()
+```
+
+## Advanced Example: Real-World Data Visualization
+
+Let's create a more complex visualization:
+
+```{python}
+# Simulated monthly temperature data
+months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+          'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+temp_2022 = [5, 7, 12, 15, 20, 25, 28, 27, 23, 17, 10, 6]
+temp_2023 = [6, 8, 13, 16, 21, 26, 29, 28, 24, 18, 11, 7]
+
+# Create figure
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 5))
+
+# Line plot comparison
+ax1.plot(months, temp_2022, marker='o', linewidth=2, label='2022')
+ax1.plot(months, temp_2023, marker='s', linewidth=2, label='2023')
+ax1.set_title('Monthly Temperature Comparison', fontsize=14, fontweight='bold')
+ax1.set_xlabel('Month', fontsize=12)
+ax1.set_ylabel('Temperature (°C)', fontsize=12)
+ax1.legend()
+ax1.grid(True, alpha=0.3)
+
+# Bar chart of average temperatures
+avg_temps = [(t1 + t2) / 2 for t1, t2 in zip(temp_2022, temp_2023)]
+colors_bar = ['blue' if t < 15 else 'orange' if t < 25 else 'red' for t in avg_temps]
+ax2.bar(months, avg_temps, color=colors_bar, alpha=0.7, edgecolor='black')
+ax2.set_title('Average Monthly Temperature', fontsize=14, fontweight='bold')
+ax2.set_xlabel('Month', fontsize=12)
+ax2.set_ylabel('Avg Temperature (°C)', fontsize=12)
+ax2.axhline(y=15, color='gray', linestyle='--', alpha=0.5, label='15°C threshold')
+ax2.axhline(y=25, color='gray', linestyle='--', alpha=0.5, label='25°C threshold')
+ax2.legend()
+ax2.grid(axis='y', alpha=0.3)
+
+plt.tight_layout()
+plt.show()
+```
+
+## Common Matplotlib Functions Reference
+
+| Function | Description |
+|----------|-------------|
+| `plt.plot()` | Create a line plot |
+| `plt.scatter()` | Create a scatter plot |
+| `plt.bar()` | Create a bar chart |
+| `plt.hist()` | Create a histogram |
+| `plt.pie()` | Create a pie chart |
+| `plt.xlabel()` | Set x-axis label |
+| `plt.ylabel()` | Set y-axis label |
+| `plt.title()` | Set plot title |
+| `plt.legend()` | Add legend |
+| `plt.grid()` | Add grid lines |
+| `plt.show()` | Display the plot |
+| `plt.savefig()` | Save the plot to file |
+| `plt.figure()` | Create a new figure |
+| `plt.subplot()` | Create subplots |
+
+## Tips for Beginners
+
+1. **Always import matplotlib.pyplot**: Use the standard alias `plt`
+2. **Call plt.show()**: Remember to display your plots
+3. **Label your axes**: Always include titles and axis labels for clarity
+4. **Use colors wisely**: Choose colors that are distinguishable and accessible
+5. **Adjust figure size**: Use `figsize` for better readability
+6. **Add legends**: Help viewers understand multiple data series
+7. **Use grid**: Grid lines help read values more accurately
+8. **Tight layout**: Use `plt.tight_layout()` to prevent label overlap
+9. **Save high-quality**: Use high DPI when saving for publications
+10. **Explore styles**: Matplotlib has built-in styles (`plt.style.use('style_name')`)
+
+## Practice Exercises
+
+### Exercise 1: Temperature Plot
+Create a line plot showing temperature changes throughout a week.
+
+### Exercise 2: Student Grades
+Create a bar chart showing grades of 5 students in different subjects.
+
+### Exercise 3: Data Distribution
+Generate 1000 random numbers and create a histogram to visualize the distribution.
+
+### Exercise 4: Comparison Chart
+Create a subplot with 4 different plot types showing the same x values.
+
+## Conclusion
+
+Matplotlib is a powerful library for data visualization in Python. This tutorial covered:
+
+- Basic plot types (line, scatter, bar, histogram, pie)
+- Customizing plots (colors, styles, sizes)
+- Creating subplots
+- Saving figures
+- Real-world examples
+
+Practice these concepts with your own data to become proficient in data visualization!
+
+## Further Resources
+
+- Official Matplotlib Documentation: https://matplotlib.org/
+- Matplotlib Gallery: https://matplotlib.org/stable/gallery/
+- Pyplot Tutorial: https://matplotlib.org/stable/tutorials/introductory/pyplot.html
+
+Happy plotting!
