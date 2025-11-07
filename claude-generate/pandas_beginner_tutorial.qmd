@@ -1,0 +1,627 @@
+---
+title: "Pandas Beginner Tutorial: Data Analysis with Python"
+format: html
+jupyter: python3
+---
+
+## Introduction to Pandas
+
+Pandas is the most popular Python library for data analysis and manipulation. Think of it as a powerful tool for working with spreadsheet-like data in Python. By the end of this tutorial, you'll be able to load, explore, and analyze data using pandas.
+
+## Installing Pandas
+
+Before we start, make sure pandas is installed:
+
+```{python}
+#| eval: false
+
+# Install pandas using pip (run in terminal)
+# pip install pandas
+```
+
+## Importing Pandas
+
+Always start by importing pandas. The standard convention is to import it as `pd`:
+
+```{python}
+import pandas as pd
+import numpy as np
+
+# Check pandas version
+print(f"Pandas version: {pd.__version__}")
+```
+
+## Core Data Structures
+
+Pandas has two main data structures:
+
+### 1. Series - One-Dimensional Data
+
+A Series is like a single column of data, similar to a list but with labels (index).
+
+```{python}
+# Create a Series from a list
+temperatures = pd.Series([72, 68, 75, 80, 77])
+print("Temperature Series:")
+print(temperatures)
+print(f"\nType: {type(temperatures)}")
+```
+
+**Series with Custom Index:**
+
+```{python}
+# Create a Series with custom labels
+days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+temperatures = pd.Series([72, 68, 75, 80, 77], index=days)
+print(temperatures)
+```
+
+**Accessing Series Elements:**
+
+```{python}
+# Access by position
+print(f"First temperature: {temperatures.iloc[0]}")
+
+# Access by label
+print(f"Monday's temperature: {temperatures['Monday']}")
+
+# Access multiple elements
+print("\nFirst three days:")
+print(temperatures.iloc[0:3])
+```
+
+### 2. DataFrame - Two-Dimensional Data
+
+A DataFrame is like a spreadsheet or table with rows and columns. This is the main data structure you'll use in pandas.
+
+```{python}
+# Create a DataFrame from a dictionary
+data = {
+    'name': ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve'],
+    'age': [25, 30, 35, 28, 32],
+    'city': ['New York', 'Paris', 'London', 'Tokyo', 'Berlin'],
+    'salary': [70000, 80000, 75000, 85000, 90000]
+}
+
+df = pd.DataFrame(data)
+print(df)
+print(f"\nType: {type(df)}")
+```
+
+## Exploring Your Data
+
+Once you have a DataFrame, these methods help you understand your data:
+
+### Basic Information
+
+```{python}
+# Display first few rows (default is 5)
+print("First 3 rows:")
+print(df.head(3))
+```
+
+```{python}
+# Display last few rows
+print("\nLast 2 rows:")
+print(df.tail(2))
+```
+
+```{python}
+# Get DataFrame dimensions (rows, columns)
+print(f"\nShape: {df.shape}")
+print(f"Number of rows: {df.shape[0]}")
+print(f"Number of columns: {df.shape[1]}")
+```
+
+```{python}
+# Get column names
+print(f"\nColumn names: {df.columns.tolist()}")
+```
+
+```{python}
+# Get data types of each column
+print("\nData types:")
+print(df.dtypes)
+```
+
+```{python}
+# Get overall information about the DataFrame
+print("\nDataFrame Info:")
+print(df.info())
+```
+
+### Statistical Summary
+
+```{python}
+# Get statistical summary of numerical columns
+print("Statistical Summary:")
+print(df.describe())
+```
+
+## Selecting Data
+
+### Selecting Columns
+
+```{python}
+# Select a single column (returns a Series)
+print("Names column:")
+print(df['name'])
+```
+
+```{python}
+# Select multiple columns (returns a DataFrame)
+print("\nNames and Cities:")
+print(df[['name', 'city']])
+```
+
+### Selecting Rows
+
+```{python}
+# Select rows by position using iloc
+print("First row:")
+print(df.iloc[0])
+```
+
+```{python}
+# Select multiple rows by position
+print("\nFirst 3 rows:")
+print(df.iloc[0:3])
+```
+
+```{python}
+# Select rows by index label using loc
+print("\nRow at index 2:")
+print(df.loc[2])
+```
+
+### Selecting Specific Cells
+
+```{python}
+# Select specific cell by position
+print(f"Name at row 1: {df.iloc[1, 0]}")
+
+# Select specific cell by label
+print(f"Bob's age: {df.loc[1, 'age']}")
+```
+
+## Filtering Data
+
+Filter rows based on conditions:
+
+```{python}
+# Filter rows where age is greater than 30
+print("People older than 30:")
+print(df[df['age'] > 30])
+```
+
+```{python}
+# Filter with multiple conditions
+print("\nPeople older than 28 with salary > 75000:")
+print(df[(df['age'] > 28) & (df['salary'] > 75000)])
+```
+
+```{python}
+# Filter using OR condition
+print("\nPeople from New York or Paris:")
+print(df[(df['city'] == 'New York') | (df['city'] == 'Paris')])
+```
+
+```{python}
+# Filter using isin() for multiple values
+print("\nPeople from specific cities:")
+cities_of_interest = ['Tokyo', 'Berlin', 'London']
+print(df[df['city'].isin(cities_of_interest)])
+```
+
+## Adding and Modifying Data
+
+### Adding New Columns
+
+```{python}
+# Add a new column
+df['bonus'] = df['salary'] * 0.1
+print("DataFrame with bonus column:")
+print(df)
+```
+
+```{python}
+# Add a column based on condition
+df['senior'] = df['age'] >= 30
+print("\nDataFrame with senior status:")
+print(df)
+```
+
+### Modifying Values
+
+```{python}
+# Create a copy to modify
+df_modified = df.copy()
+
+# Modify a specific value
+df_modified.loc[0, 'salary'] = 75000
+print("Modified salary for Alice:")
+print(df_modified.head(2))
+```
+
+```{python}
+# Modify multiple values at once
+df_modified.loc[df_modified['city'] == 'Paris', 'salary'] = 82000
+print("\nModified salary for Paris:")
+print(df_modified)
+```
+
+## Sorting Data
+
+```{python}
+# Sort by a single column
+print("Sorted by age (ascending):")
+print(df.sort_values('age'))
+```
+
+```{python}
+# Sort in descending order
+print("\nSorted by salary (descending):")
+print(df.sort_values('salary', ascending=False))
+```
+
+```{python}
+# Sort by multiple columns
+print("\nSorted by age, then salary:")
+print(df.sort_values(['age', 'salary'], ascending=[True, False]))
+```
+
+## Working with Missing Data
+
+```{python}
+# Create a DataFrame with missing values
+data_with_na = {
+    'name': ['Alice', 'Bob', 'Charlie', 'Diana'],
+    'age': [25, np.nan, 35, 28],
+    'score': [85, 90, np.nan, 88]
+}
+df_na = pd.DataFrame(data_with_na)
+print("DataFrame with missing values:")
+print(df_na)
+```
+
+### Detecting Missing Values
+
+```{python}
+# Check for missing values
+print("\nMissing values (True = missing):")
+print(df_na.isnull())
+```
+
+```{python}
+# Count missing values per column
+print("\nCount of missing values:")
+print(df_na.isnull().sum())
+```
+
+### Handling Missing Values
+
+```{python}
+# Drop rows with any missing values
+print("\nDrop rows with missing values:")
+print(df_na.dropna())
+```
+
+```{python}
+# Fill missing values with a specific value
+print("\nFill missing values with 0:")
+print(df_na.fillna(0))
+```
+
+```{python}
+# Fill missing values with column mean
+print("\nFill age missing values with mean age:")
+df_filled = df_na.copy()
+df_filled['age'].fillna(df_filled['age'].mean(), inplace=True)
+print(df_filled)
+```
+
+## Basic Calculations
+
+```{python}
+# Calculate mean, median, and sum
+print(f"Average salary: ${df['salary'].mean():,.2f}")
+print(f"Median age: {df['age'].median()}")
+print(f"Total salary: ${df['salary'].sum():,}")
+print(f"Max salary: ${df['salary'].max():,}")
+print(f"Min age: {df['age'].min()}")
+```
+
+```{python}
+# Count unique values
+print(f"\nUnique cities: {df['city'].nunique()}")
+print("City counts:")
+print(df['city'].value_counts())
+```
+
+## Grouping and Aggregation
+
+```{python}
+# Create sample data for grouping
+sales_data = pd.DataFrame({
+    'region': ['East', 'West', 'East', 'West', 'East', 'West'],
+    'product': ['A', 'A', 'B', 'B', 'A', 'B'],
+    'sales': [100, 150, 200, 175, 120, 190],
+    'units': [10, 15, 20, 18, 12, 19]
+})
+
+print("Sales Data:")
+print(sales_data)
+```
+
+```{python}
+# Group by region and calculate total sales
+print("\nTotal sales by region:")
+print(sales_data.groupby('region')['sales'].sum())
+```
+
+```{python}
+# Group by region and calculate multiple statistics
+print("\nSales statistics by region:")
+print(sales_data.groupby('region')['sales'].agg(['sum', 'mean', 'count']))
+```
+
+```{python}
+# Group by multiple columns
+print("\nSales by region and product:")
+print(sales_data.groupby(['region', 'product'])['sales'].sum())
+```
+
+## Reading and Writing Data
+
+### Creating Sample CSV
+
+```{python}
+# Save our DataFrame to CSV
+df.to_csv('sample_data.csv', index=False)
+print("Data saved to sample_data.csv")
+```
+
+### Reading CSV Files
+
+```{python}
+# Read the CSV file
+df_from_csv = pd.read_csv('sample_data.csv')
+print("Data loaded from CSV:")
+print(df_from_csv.head())
+```
+
+### Common Read/Write Options
+
+```{python}
+#| eval: false
+
+# Read CSV with custom delimiter
+df = pd.read_csv('data.csv', sep=';')
+
+# Read only specific columns
+df = pd.read_csv('data.csv', usecols=['name', 'age'])
+
+# Read with custom index column
+df = pd.read_csv('data.csv', index_col='id')
+
+# Write to CSV without index
+df.to_csv('output.csv', index=False)
+
+# Write to Excel
+df.to_excel('output.xlsx', sheet_name='Sheet1', index=False)
+
+# Read from Excel
+df = pd.read_excel('data.xlsx', sheet_name='Sheet1')
+```
+
+## Practical Example: Analyzing Student Grades
+
+Let's put everything together with a realistic example:
+
+```{python}
+# Create student grades dataset
+students = pd.DataFrame({
+    'student_id': [101, 102, 103, 104, 105, 106, 107, 108],
+    'name': ['Alice', 'Bob', 'Charlie', 'Diana', 'Eve', 'Frank', 'Grace', 'Henry'],
+    'math': [85, 92, 78, 88, 95, 72, 90, 83],
+    'science': [88, 85, 92, 90, 87, 78, 94, 86],
+    'english': [92, 88, 85, 93, 89, 80, 91, 88],
+    'grade_level': [10, 10, 11, 11, 10, 11, 10, 11]
+})
+
+print("Student Grades:")
+print(students)
+```
+
+```{python}
+# Calculate average grade for each student
+students['average'] = students[['math', 'science', 'english']].mean(axis=1)
+print("\nWith averages:")
+print(students)
+```
+
+```{python}
+# Find top performers (average >= 90)
+print("\nTop Performers:")
+top_students = students[students['average'] >= 90]
+print(top_students[['name', 'average']])
+```
+
+```{python}
+# Calculate statistics by grade level
+print("\nAverage scores by grade level:")
+grade_stats = students.groupby('grade_level')[['math', 'science', 'english']].mean()
+print(grade_stats)
+```
+
+```{python}
+# Find student with highest average
+best_student = students.loc[students['average'].idxmax()]
+print(f"\nHighest average: {best_student['name']} with {best_student['average']:.2f}")
+```
+
+```{python}
+# Add letter grade
+def get_letter_grade(avg):
+    if avg >= 90:
+        return 'A'
+    elif avg >= 80:
+        return 'B'
+    elif avg >= 70:
+        return 'C'
+    else:
+        return 'D'
+
+students['letter_grade'] = students['average'].apply(get_letter_grade)
+print("\nWith letter grades:")
+print(students[['name', 'average', 'letter_grade']])
+```
+
+## Practice Exercises
+
+Try these exercises to reinforce your learning:
+
+### Exercise 1: Create Your Own DataFrame
+
+Create a DataFrame with information about 5 books (title, author, year, price):
+
+```{python}
+#| eval: false
+
+# Your code here:
+books = pd.DataFrame({
+    # Add your data
+})
+
+# Display the DataFrame
+# Calculate the average price
+# Find books published after 2000
+```
+
+### Exercise 2: Data Analysis
+
+Using the students DataFrame from above:
+
+```{python}
+#| eval: false
+
+# 1. Find all students with math scores above 85
+# 2. Calculate the average science score for grade 10 students
+# 3. Count how many students got an 'A' letter grade
+# 4. Find the student with the lowest English score
+```
+
+### Exercise 3: Data Manipulation
+
+```{python}
+#| eval: false
+
+# Create a DataFrame with product sales data
+products = pd.DataFrame({
+    'product': ['Laptop', 'Mouse', 'Keyboard', 'Monitor', 'Laptop', 'Mouse'],
+    'price': [1000, 25, 75, 300, 950, 30],
+    'quantity': [5, 50, 30, 10, 8, 45]
+})
+
+# 1. Add a 'total_sales' column (price * quantity)
+# 2. Calculate total revenue by product
+# 3. Find the product with highest total sales
+```
+
+## Solutions
+
+### Solution 1:
+
+```{python}
+books = pd.DataFrame({
+    'title': ['1984', 'The Hobbit', 'To Kill a Mockingbird', 'The Great Gatsby', 'Python Crash Course'],
+    'author': ['George Orwell', 'J.R.R. Tolkien', 'Harper Lee', 'F. Scott Fitzgerald', 'Eric Matthes'],
+    'year': [1949, 1937, 1960, 1925, 2019],
+    'price': [15.99, 12.99, 14.99, 10.99, 39.99]
+})
+
+print("Books DataFrame:")
+print(books)
+
+print(f"\nAverage price: ${books['price'].mean():.2f}")
+
+print("\nBooks published after 2000:")
+print(books[books['year'] > 2000])
+```
+
+### Solution 2:
+
+```{python}
+# 1. Students with math scores above 85
+print("Students with math > 85:")
+print(students[students['math'] > 85][['name', 'math']])
+
+# 2. Average science score for grade 10
+grade_10_science_avg = students[students['grade_level'] == 10]['science'].mean()
+print(f"\nAverage science score for grade 10: {grade_10_science_avg:.2f}")
+
+# 3. Count of 'A' letter grades
+a_count = (students['letter_grade'] == 'A').sum()
+print(f"\nNumber of students with 'A': {a_count}")
+
+# 4. Student with lowest English score
+lowest_english = students.loc[students['english'].idxmin()]
+print(f"\nLowest English score: {lowest_english['name']} with {lowest_english['english']}")
+```
+
+### Solution 3:
+
+```{python}
+products = pd.DataFrame({
+    'product': ['Laptop', 'Mouse', 'Keyboard', 'Monitor', 'Laptop', 'Mouse'],
+    'price': [1000, 25, 75, 300, 950, 30],
+    'quantity': [5, 50, 30, 10, 8, 45]
+})
+
+# 1. Add total_sales column
+products['total_sales'] = products['price'] * products['quantity']
+print("Products with total sales:")
+print(products)
+
+# 2. Total revenue by product
+print("\nTotal revenue by product:")
+revenue_by_product = products.groupby('product')['total_sales'].sum().sort_values(ascending=False)
+print(revenue_by_product)
+
+# 3. Product with highest total sales
+top_product = revenue_by_product.idxmax()
+top_sales = revenue_by_product.max()
+print(f"\nHighest selling product: {top_product} (${top_sales:,})")
+```
+
+## Key Takeaways
+
+**Remember these essential pandas concepts:**
+
+1. **Series** - One-dimensional labeled array (single column)
+2. **DataFrame** - Two-dimensional table with labeled rows and columns
+3. **Selection** - Use `[]` for columns, `.loc[]` for labels, `.iloc[]` for positions
+4. **Filtering** - Use boolean conditions inside brackets
+5. **Grouping** - Use `.groupby()` for aggregations
+6. **Missing Data** - Use `.isnull()`, `.dropna()`, `.fillna()`
+7. **Reading/Writing** - Use `.read_csv()`, `.to_csv()`, `.read_excel()`, `.to_excel()`
+
+## Next Steps
+
+Now that you know pandas basics, explore:
+
+- **Data Visualization**: Use matplotlib or seaborn with pandas
+- **Time Series**: Work with dates and time data
+- **Merging DataFrames**: Combine multiple datasets
+- **Advanced Grouping**: Multi-level indexing and pivot tables
+- **Performance**: Optimize pandas for large datasets
+
+Keep practicing with real datasets! Visit Kaggle.com for free datasets to practice your skills.
+
+## Useful Resources
+
+- Official Pandas Documentation: https://pandas.pydata.org/docs/
+- Pandas Cheat Sheet: https://pandas.pydata.org/Pandas_Cheat_Sheet.pdf
+- Practice Datasets: https://www.kaggle.com/datasets
+
+Happy data analyzing!
