@@ -1,0 +1,667 @@
+---
+title: "Python Basics: Loops - Repeating Actions Efficiently"
+format: html
+jupyter: python3
+---
+
+## Welcome to Python Loops! 🔄
+
+This tutorial will teach you how to repeat actions efficiently using loops in Python. Loops are essential programming tools that let you automate repetitive tasks without writing the same code over and over again.
+
+## What are Loops?
+
+Loops allow you to execute a block of code multiple times. Instead of writing the same code repeatedly, you can use a loop to run it as many times as needed.
+
+**Without loops:**
+```{python}
+print("Hello, iteration 1!")
+print("Hello, iteration 2!")
+print("Hello, iteration 3!")
+print("Hello, iteration 4!")
+print("Hello, iteration 5!")
+```
+
+**With a loop:**
+```{python}
+for i in range(1, 6):
+    print(f"Hello, iteration {i}!")
+```
+
+Much cleaner, right? Let's explore the two main types of loops in Python!
+
+## For Loops: Iterating Through Sequences
+
+A `for` loop is used when you want to iterate through a sequence (like a list, string, or range) or when you know how many times you want to repeat an action.
+
+### Basic For Loop Syntax
+
+```python
+for item in sequence:
+    # Code to execute for each item
+```
+
+### Looping Through a Range
+
+The `range()` function generates a sequence of numbers:
+
+```{python}
+# Print numbers 0 to 4
+for i in range(5):
+    print(i)
+```
+
+```{python}
+# Print numbers 1 to 5
+for i in range(1, 6):
+    print(i)
+```
+
+```{python}
+# Count by 2s from 0 to 10
+for i in range(0, 11, 2):
+    print(i)
+```
+
+**Range parameters:**
+- `range(stop)` - starts at 0, goes up to (but not including) stop
+- `range(start, stop)` - starts at start, goes up to (but not including) stop
+- `range(start, stop, step)` - starts at start, increments by step, stops before stop
+
+### Looping Through Lists
+
+You can iterate directly through list items:
+
+```{python}
+fruits = ["apple", "banana", "cherry", "date"]
+
+for fruit in fruits:
+    print(f"I like {fruit}s!")
+```
+
+```{python}
+# Calculate sum of numbers
+numbers = [10, 20, 30, 40, 50]
+total = 0
+
+for num in numbers:
+    total += num
+
+print(f"Sum of numbers: {total}")
+```
+
+### Looping Through Strings
+
+Strings are sequences of characters, so you can loop through each character:
+
+```{python}
+word = "Python"
+
+for letter in word:
+    print(letter)
+```
+
+```{python}
+# Count vowels in a string
+text = "Hello, World!"
+vowels = "aeiouAEIOU"
+vowel_count = 0
+
+for char in text:
+    if char in vowels:
+        vowel_count += 1
+
+print(f"Number of vowels: {vowel_count}")
+```
+
+### Looping with Index: enumerate()
+
+Sometimes you need both the index and the value. Use `enumerate()`:
+
+```{python}
+colors = ["red", "green", "blue"]
+
+for index, color in enumerate(colors):
+    print(f"Color {index}: {color}")
+```
+
+```{python}
+# Start enumeration at 1 instead of 0
+for index, color in enumerate(colors, start=1):
+    print(f"Color #{index}: {color}")
+```
+
+### Looping Through Dictionaries
+
+You can loop through dictionary keys, values, or both:
+
+```{python}
+student = {
+    "name": "Alice",
+    "age": 20,
+    "grade": "A"
+}
+
+# Loop through keys
+print("Keys:")
+for key in student.keys():
+    print(key)
+
+# Loop through values
+print("\nValues:")
+for value in student.values():
+    print(value)
+
+# Loop through key-value pairs
+print("\nKey-Value pairs:")
+for key, value in student.items():
+    print(f"{key}: {value}")
+```
+
+### Nested For Loops
+
+You can put loops inside other loops:
+
+```{python}
+# Multiplication table
+for i in range(1, 4):
+    for j in range(1, 4):
+        print(f"{i} x {j} = {i * j}")
+    print("---")  # Separator between rows
+```
+
+```{python}
+# Create a pattern
+for i in range(1, 6):
+    for j in range(i):
+        print("*", end="")
+    print()  # New line after each row
+```
+
+## While Loops: Repeating Until a Condition is Met
+
+A `while` loop continues executing as long as a condition remains `True`. It's used when you don't know in advance how many iterations you'll need.
+
+### Basic While Loop Syntax
+
+```python
+while condition:
+    # Code to execute while condition is True
+```
+
+### Simple While Loop
+
+```{python}
+# Count down from 5
+count = 5
+
+while count > 0:
+    print(count)
+    count -= 1  # Decrease count by 1
+
+print("Blast off! 🚀")
+```
+
+```{python}
+# Sum numbers until reaching a target
+total = 0
+num = 1
+
+while total < 100:
+    total += num
+    num += 1
+
+print(f"Sum: {total}")
+print(f"Numbers added: {num - 1}")
+```
+
+### While Loop with User Input (Simulation)
+
+```{python}
+#| eval: false
+
+# Keep asking until valid input
+password = ""
+
+while password != "python123":
+    password = input("Enter password: ")
+    if password != "python123":
+        print("Incorrect! Try again.")
+
+print("Access granted!")
+```
+
+### Infinite Loops and Break
+
+Be careful! A `while True` loop runs forever unless you use `break`:
+
+```{python}
+# Controlled infinite loop
+attempts = 0
+
+while True:
+    attempts += 1
+    print(f"Attempt {attempts}")
+
+    if attempts >= 5:
+        print("Maximum attempts reached!")
+        break  # Exit the loop
+```
+
+## Loop Control Statements
+
+Python provides special keywords to control loop execution:
+
+### 1. Break: Exit the Loop Early
+
+The `break` statement immediately exits the loop:
+
+```{python}
+# Find first number divisible by 7
+for num in range(1, 100):
+    if num % 7 == 0:
+        print(f"First number divisible by 7: {num}")
+        break
+```
+
+```{python}
+# Search for a specific item
+items = ["book", "pen", "laptop", "phone", "tablet"]
+search = "laptop"
+
+for item in items:
+    if item == search:
+        print(f"Found {search}!")
+        break
+else:
+    # This executes if loop completes without break
+    print(f"{search} not found")
+```
+
+### 2. Continue: Skip to Next Iteration
+
+The `continue` statement skips the rest of the current iteration and moves to the next:
+
+```{python}
+# Print odd numbers only
+for num in range(1, 11):
+    if num % 2 == 0:  # If even
+        continue  # Skip to next iteration
+    print(num)
+```
+
+```{python}
+# Process only valid data
+data = [10, -5, 20, -3, 30, 0, 15]
+
+for value in data:
+    if value <= 0:
+        continue  # Skip non-positive values
+    print(f"Processing: {value}")
+```
+
+### 3. Pass: Do Nothing (Placeholder)
+
+The `pass` statement does nothing - it's a placeholder for future code:
+
+```{python}
+# Placeholder for future implementation
+for num in range(5):
+    if num == 3:
+        pass  # TODO: Add special handling later
+    else:
+        print(num)
+```
+
+## Loop Else Clause
+
+Python loops can have an `else` clause that executes when the loop completes normally (without `break`):
+
+```{python}
+# Check if a number is prime
+num = 17
+is_prime = True
+
+for i in range(2, num):
+    if num % i == 0:
+        print(f"{num} is not prime (divisible by {i})")
+        is_prime = False
+        break
+else:
+    print(f"{num} is prime!")
+```
+
+```{python}
+# Search with else clause
+numbers = [1, 3, 5, 7, 9]
+search_for = 4
+
+for num in numbers:
+    if num == search_for:
+        print(f"Found {search_for}!")
+        break
+else:
+    print(f"{search_for} not in list")
+```
+
+## Common Loop Patterns
+
+### Pattern 1: Accumulator
+
+Building up a value through iterations:
+
+```{python}
+# Calculate factorial
+n = 5
+factorial = 1
+
+for i in range(1, n + 1):
+    factorial *= i
+
+print(f"{n}! = {factorial}")
+```
+
+### Pattern 2: Filtering
+
+Collecting items that meet certain criteria:
+
+```{python}
+# Filter even numbers
+numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+even_numbers = []
+
+for num in numbers:
+    if num % 2 == 0:
+        even_numbers.append(num)
+
+print(f"Even numbers: {even_numbers}")
+```
+
+### Pattern 3: Transformation
+
+Converting each item in a sequence:
+
+```{python}
+# Convert temperatures from Celsius to Fahrenheit
+celsius_temps = [0, 10, 20, 30, 40]
+fahrenheit_temps = []
+
+for temp in celsius_temps:
+    fahrenheit = (temp * 9/5) + 32
+    fahrenheit_temps.append(fahrenheit)
+
+print(f"Celsius: {celsius_temps}")
+print(f"Fahrenheit: {fahrenheit_temps}")
+```
+
+### Pattern 4: Finding Maximum/Minimum
+
+```{python}
+# Find the largest number
+numbers = [45, 23, 67, 12, 89, 34]
+max_num = numbers[0]  # Start with first number
+
+for num in numbers:
+    if num > max_num:
+        max_num = num
+
+print(f"Maximum number: {max_num}")
+```
+
+## Practice Exercises
+
+Now it's your turn! Try these exercises:
+
+### Exercise 1: Multiplication Table
+Create a multiplication table for the number 7 (from 7×1 to 7×10):
+
+```{python}
+#| eval: false
+
+# Your code here:
+number = 7
+# Use a for loop to print multiplication table
+```
+
+### Exercise 2: Sum of Even Numbers
+Calculate the sum of all even numbers between 1 and 50:
+
+```{python}
+#| eval: false
+
+# Your code here:
+total = 0
+# Use a loop to add even numbers
+```
+
+### Exercise 3: Reverse a String
+Write code to reverse a string using a loop:
+
+```{python}
+#| eval: false
+
+text = "Python"
+reversed_text = ""
+# Use a loop to reverse the string
+```
+
+### Exercise 4: Password Validator
+Create a simple password strength checker that loops until a valid password is entered. A valid password should be at least 8 characters long:
+
+```{python}
+#| eval: false
+
+# Simulate checking password length
+test_passwords = ["abc", "hello", "python123"]
+
+for pwd in test_passwords:
+    # Check if password is valid
+    pass
+```
+
+### Exercise 5: FizzBuzz
+Classic programming challenge! Print numbers 1-20, but:
+- Print "Fizz" for multiples of 3
+- Print "Buzz" for multiples of 5
+- Print "FizzBuzz" for multiples of both 3 and 5
+
+```{python}
+#| eval: false
+
+# Your code here:
+for num in range(1, 21):
+    # Add your logic
+    pass
+```
+
+## Solutions
+
+Here are the solutions to the exercises:
+
+### Solution 1: Multiplication Table
+```{python}
+number = 7
+
+for i in range(1, 11):
+    result = number * i
+    print(f"{number} x {i} = {result}")
+```
+
+### Solution 2: Sum of Even Numbers
+```{python}
+total = 0
+
+for num in range(1, 51):
+    if num % 2 == 0:
+        total += num
+
+print(f"Sum of even numbers 1-50: {total}")
+```
+
+Alternative solution using range with step:
+```{python}
+total = 0
+
+for num in range(2, 51, 2):  # Start at 2, step by 2
+    total += num
+
+print(f"Sum of even numbers 1-50: {total}")
+```
+
+### Solution 3: Reverse a String
+```{python}
+text = "Python"
+reversed_text = ""
+
+for char in text:
+    reversed_text = char + reversed_text  # Add to beginning
+
+print(f"Original: {text}")
+print(f"Reversed: {reversed_text}")
+```
+
+Alternative using index:
+```{python}
+text = "Python"
+reversed_text = ""
+
+for i in range(len(text) - 1, -1, -1):  # Count backwards
+    reversed_text += text[i]
+
+print(f"Reversed: {reversed_text}")
+```
+
+### Solution 4: Password Validator
+```{python}
+test_passwords = ["abc", "hello", "python123"]
+
+for pwd in test_passwords:
+    if len(pwd) >= 8:
+        print(f"'{pwd}' - Valid password ✓")
+    else:
+        print(f"'{pwd}' - Too short (minimum 8 characters) ✗")
+```
+
+### Solution 5: FizzBuzz
+```{python}
+for num in range(1, 21):
+    if num % 3 == 0 and num % 5 == 0:
+        print("FizzBuzz")
+    elif num % 3 == 0:
+        print("Fizz")
+    elif num % 5 == 0:
+        print("Buzz")
+    else:
+        print(num)
+```
+
+## For vs While: When to Use Each?
+
+**Use `for` loops when:**
+- ✅ You know how many iterations you need
+- ✅ You're iterating through a sequence (list, string, range)
+- ✅ You're using enumerate or working with indices
+
+**Use `while` loops when:**
+- ✅ You don't know how many iterations you'll need
+- ✅ You're waiting for a specific condition to become False
+- ✅ You're processing input until a certain value appears
+- ✅ You're implementing game loops or event loops
+
+## Common Loop Mistakes to Avoid
+
+### ❌ Mistake 1: Infinite Loops
+```python
+# This runs forever!
+while True:
+    print("Forever...")
+# Always have a way to exit (break or condition change)
+```
+
+### ❌ Mistake 2: Off-by-One Errors
+```python
+# This only prints 0-4, not 0-5!
+for i in range(5):
+    print(i)
+
+# Use range(6) to get 0-5
+```
+
+### ❌ Mistake 3: Modifying List While Looping
+```python
+# Don't do this!
+numbers = [1, 2, 3, 4, 5]
+for num in numbers:
+    numbers.remove(num)  # Bad: modifying while iterating
+
+# Instead, create a new list or use list comprehension
+```
+
+### ❌ Mistake 4: Forgetting to Update Loop Variable
+```python
+# This runs forever!
+count = 0
+while count < 5:
+    print(count)
+    # Forgot: count += 1
+```
+
+## Loop Performance Tips
+
+```{python}
+import time
+
+# Tip 1: Use range for large sequences
+start = time.time()
+for i in range(1000000):
+    pass
+print(f"range() time: {time.time() - start:.4f} seconds")
+
+# Tip 2: Avoid repeated calculations in loops
+# ❌ Slow:
+numbers = list(range(1000))
+for i in range(len(numbers)):
+    for j in range(len(numbers)):  # len() called many times
+        pass
+
+# ✅ Better:
+length = len(numbers)
+for i in range(length):
+    for j in range(length):
+        pass
+```
+
+## Key Takeaways
+
+✨ **Remember:**
+
+1. **For loops** iterate through sequences - use when you know how many times to loop
+2. **While loops** continue until a condition is False - use when iteration count is unknown
+3. `break` exits the loop immediately
+4. `continue` skips to the next iteration
+5. `range(start, stop, step)` generates number sequences
+6. `enumerate()` gives you both index and value
+7. Loop `else` clause runs when loop completes without `break`
+8. Nested loops let you work with multi-dimensional data
+9. Always ensure while loops have a way to exit (avoid infinite loops!)
+
+## Next Steps
+
+Now that you understand loops, you're ready to learn:
+- List comprehensions (elegant one-line loops)
+- Functions (organizing reusable code)
+- Error handling (try/except blocks)
+- File operations (reading and writing files)
+
+Keep practicing with loops - they're fundamental to programming! 🚀
+
+## Additional Practice Challenges
+
+Ready for more? Try these:
+
+1. **Number Guessing Game**: Use a while loop to let the user guess a number (1-10) until they get it right
+2. **List Flattening**: Given a nested list `[[1,2], [3,4], [5,6]]`, use loops to create a flat list `[1,2,3,4,5,6]`
+3. **Prime Numbers**: Print all prime numbers between 1 and 100
+4. **Pattern Printing**: Create a pyramid pattern with asterisks
+5. **Word Counter**: Count how many times each word appears in a sentence
+
+Happy looping! 🔄
