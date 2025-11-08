@@ -1,0 +1,487 @@
+---
+title: "Creating Publication-Ready Tables with Stargazer in Python"
+format: html
+jupyter: python3
+---
+
+## Introduction
+
+This tutorial will teach you how to use the `stargazer` package in Python to create beautiful, publication-ready tables for your research papers, reports, and presentations. Stargazer is particularly useful for displaying regression results and summary statistics in a professional format.
+
+## What is Stargazer?
+
+Stargazer is a Python package that generates well-formatted tables for:
+- Regression results
+- Summary statistics
+- Custom data tables
+
+It can output tables in multiple formats including LaTeX, HTML, and ASCII text.
+
+## Installation
+
+First, let's install the stargazer package:
+
+```{python}
+#| eval: false
+
+# Install stargazer using pip
+!pip install stargazer
+```
+
+For this tutorial, we'll also need pandas and statsmodels for working with data:
+
+```{python}
+#| eval: false
+
+# Install required packages
+!pip install pandas statsmodels
+```
+
+## Importing Libraries
+
+Let's import the necessary libraries:
+
+```{python}
+import pandas as pd
+import numpy as np
+from stargazer.stargazer import Stargazer
+from statsmodels.formula.api import ols
+import warnings
+warnings.filterwarnings('ignore')
+
+# Set random seed for reproducibility
+np.random.seed(42)
+```
+
+## Creating Sample Data
+
+Let's create a sample dataset to work with:
+
+```{python}
+# Create sample data
+n = 100
+data = pd.DataFrame({
+    'income': np.random.normal(50000, 15000, n),
+    'education': np.random.randint(12, 20, n),
+    'experience': np.random.randint(0, 30, n),
+    'age': np.random.randint(22, 65, n),
+    'gender': np.random.choice(['Male', 'Female'], n)
+})
+
+# Create a dependent variable with some relationship to predictors
+data['salary'] = (
+    30000 +
+    1500 * data['education'] +
+    800 * data['experience'] +
+    np.random.normal(0, 5000, n)
+)
+
+# Display first few rows
+print(data.head())
+```
+
+## Basic Summary Statistics Table
+
+One of the most common uses of stargazer is creating summary statistics tables:
+
+```{python}
+# Create summary statistics table
+stargazer = Stargazer(data[['salary', 'education', 'experience', 'age']])
+
+# Render as ASCII (for display in console/notebooks)
+print(stargazer.render_ascii())
+```
+
+The table shows key statistics for each variable:
+- Number of observations (N)
+- Mean
+- Standard deviation (St. Dev.)
+- Minimum and Maximum values
+- 25th, 50th (median), and 75th percentiles
+
+## Regression Tables
+
+Stargazer really shines when displaying regression results. Let's create some regression models:
+
+```{python}
+# Fit multiple regression models
+model1 = ols('salary ~ education', data=data).fit()
+model2 = ols('salary ~ education + experience', data=data).fit()
+model3 = ols('salary ~ education + experience + age', data=data).fit()
+
+print("Models fitted successfully!")
+print(f"Model 1 R-squared: {model1.rsquared:.4f}")
+print(f"Model 2 R-squared: {model2.rsquared:.4f}")
+print(f"Model 3 R-squared: {model3.rsquared:.4f}")
+```
+
+### Single Model Table
+
+Display results from a single regression:
+
+```{python}
+# Create table for single model
+stargazer_model1 = Stargazer([model1])
+print(stargazer_model1.render_ascii())
+```
+
+The regression table shows:
+- **Coefficients**: The estimated effect of each variable
+- **Standard Errors**: In parentheses below coefficients
+- **Significance Stars**: * p<0.1, ** p<0.05, *** p<0.01
+- **Model Statistics**: R-squared, Adjusted R-squared, F-statistic
+
+### Multiple Models Comparison
+
+Compare multiple models side-by-side:
+
+```{python}
+# Create comparison table with multiple models
+stargazer_compare = Stargazer([model1, model2, model3])
+print(stargazer_compare.render_ascii())
+```
+
+This side-by-side comparison helps readers see how:
+- Adding variables affects coefficients
+- Model fit improves (R-squared)
+- Statistical significance changes
+
+## Customizing Tables
+
+Stargazer offers many customization options:
+
+### Custom Title and Column Names
+
+```{python}
+# Customize table appearance
+stargazer_custom = Stargazer([model1, model2, model3])
+stargazer_custom.title('Effect of Education and Experience on Salary')
+stargazer_custom.custom_columns(['Basic', 'With Experience', 'Full Model'], [1, 1, 1])
+
+print(stargazer_custom.render_ascii())
+```
+
+### Custom Coefficient Names
+
+Make variable names more readable:
+
+```{python}
+# Rename coefficients for clarity
+stargazer_renamed = Stargazer([model2])
+stargazer_renamed.covariate_order(['education', 'experience'])
+stargazer_renamed.rename_covariates({
+    'education': 'Years of Education',
+    'experience': 'Years of Experience'
+})
+
+print(stargazer_renamed.render_ascii())
+```
+
+### Showing Different Statistics
+
+Control which statistics to display:
+
+```{python}
+# Customize which statistics to show
+stargazer_stats = Stargazer([model1, model2])
+stargazer_stats.show_model_numbers(False)
+stargazer_stats.title('Regression Results')
+
+print(stargazer_stats.render_ascii())
+```
+
+## Output Formats
+
+Stargazer can export tables in different formats for different purposes.
+
+### LaTeX Format
+
+Perfect for academic papers written in LaTeX:
+
+```{python}
+# Generate LaTeX code
+stargazer_latex = Stargazer([model1, model2])
+stargazer_latex.title('Salary Regression Results')
+
+# Render as LaTeX
+latex_code = stargazer_latex.render_latex()
+print(latex_code[:500] + "\n... (truncated)")
+```
+
+You can save this to a file and include it in your LaTeX document:
+
+```{python}
+#| eval: false
+
+# Save to file
+with open('regression_table.tex', 'w') as f:
+    f.write(stargazer_latex.render_latex())
+```
+
+### HTML Format
+
+For web pages and HTML reports:
+
+```{python}
+# Generate HTML code
+stargazer_html = Stargazer([model1, model2])
+stargazer_html.title('Salary Regression Results')
+
+# Render as HTML
+html_code = stargazer_html.render_html()
+print(html_code[:500] + "\n... (truncated)")
+```
+
+Save to HTML file:
+
+```{python}
+#| eval: false
+
+# Save to file
+with open('regression_table.html', 'w') as f:
+    f.write(stargazer_html.render_html())
+```
+
+## Advanced Customization
+
+### Confidence Intervals Instead of Standard Errors
+
+```{python}
+# Show confidence intervals
+stargazer_ci = Stargazer([model1])
+# Note: The Python stargazer package has limited CI support compared to R version
+# Standard errors are shown by default
+
+print(stargazer_ci.render_ascii())
+```
+
+### Custom Notes
+
+Add explanatory notes to your table:
+
+```{python}
+# Add custom notes
+stargazer_notes = Stargazer([model1, model2])
+stargazer_notes.title('Effect of Education on Salary')
+stargazer_notes.add_line('Sample includes 100 observations', location='footer')
+stargazer_notes.add_line('Data collected in 2024', location='footer')
+
+print(stargazer_notes.render_ascii())
+```
+
+## Practical Example: Complete Analysis
+
+Let's put it all together with a complete analysis workflow:
+
+```{python}
+# Step 1: Load and prepare data
+analysis_data = pd.DataFrame({
+    'outcome': np.random.normal(100, 15, 150),
+    'treatment': np.random.choice([0, 1], 150),
+    'age': np.random.randint(18, 70, 150),
+    'income': np.random.normal(50000, 20000, 150)
+})
+
+analysis_data['outcome'] = (
+    analysis_data['outcome'] +
+    10 * analysis_data['treatment'] +
+    0.1 * analysis_data['age']
+)
+
+# Step 2: Fit models
+simple_model = ols('outcome ~ treatment', data=analysis_data).fit()
+full_model = ols('outcome ~ treatment + age + income', data=analysis_data).fit()
+
+# Step 3: Create publication-ready table
+final_table = Stargazer([simple_model, full_model])
+final_table.title('Treatment Effect on Outcome Variable')
+final_table.custom_columns(['Bivariate', 'Adjusted'], [1, 1])
+final_table.rename_covariates({
+    'treatment': 'Treatment Group',
+    'age': 'Age (years)',
+    'income': 'Annual Income'
+})
+final_table.add_line('Controls: Demographics', location='footer')
+
+print(final_table.render_ascii())
+```
+
+## Common Use Cases
+
+### Use Case 1: Summary Statistics by Group
+
+```{python}
+# Create summary statistics for different groups
+male_data = data[data['gender'] == 'Male'][['salary', 'education', 'experience']]
+female_data = data[data['gender'] == 'Female'][['salary', 'education', 'experience']]
+
+print("Summary Statistics by Gender:")
+print("\nMale:")
+print(Stargazer(male_data).render_ascii())
+
+print("\nFemale:")
+print(Stargazer(female_data).render_ascii())
+```
+
+### Use Case 2: Robustness Checks
+
+Show multiple model specifications to demonstrate robustness:
+
+```{python}
+# Different model specifications
+spec1 = ols('salary ~ education', data=data).fit()
+spec2 = ols('salary ~ education + experience', data=data).fit()
+spec3 = ols('salary ~ education + experience + age', data=data).fit()
+
+robustness_table = Stargazer([spec1, spec2, spec3])
+robustness_table.title('Robustness Checks: Alternative Specifications')
+robustness_table.custom_columns(['Spec 1', 'Spec 2', 'Spec 3'], [1, 1, 1])
+
+print(robustness_table.render_ascii())
+```
+
+## Tips and Best Practices
+
+### Tip 1: Keep Tables Simple
+Don't overcrowd your tables. Include only the most relevant variables and statistics.
+
+### Tip 2: Use Descriptive Names
+Rename variables to be clear to readers who aren't familiar with your dataset.
+
+```{python}
+# Good practice: Clear variable names
+good_table = Stargazer([model2])
+good_table.rename_covariates({
+    'education': 'Education Level (years)',
+    'experience': 'Work Experience (years)'
+})
+print(good_table.render_ascii())
+```
+
+### Tip 3: Document Significance Levels
+Always explain what the stars mean in your table notes.
+
+### Tip 4: Report Key Statistics
+Include R-squared, number of observations, and standard errors at minimum.
+
+## Practice Exercises
+
+### Exercise 1: Create a Summary Table
+Create a summary statistics table for the following variables from our data: salary, education, and experience.
+
+```{python}
+#| eval: false
+
+# Your code here:
+# 1. Select the relevant columns
+# 2. Create a Stargazer object
+# 3. Render and print the table
+```
+
+### Exercise 2: Run a Simple Regression
+Fit a regression model predicting salary from age and create a stargazer table.
+
+```{python}
+#| eval: false
+
+# Your code here:
+# 1. Fit the regression model using ols()
+# 2. Create a Stargazer object with the model
+# 3. Add a descriptive title
+# 4. Render and print the table
+```
+
+### Exercise 3: Compare Two Models
+Create two regression models:
+- Model A: salary predicted by education only
+- Model B: salary predicted by education and age
+Display them side-by-side with custom column names.
+
+```{python}
+#| eval: false
+
+# Your code here:
+# 1. Fit both models
+# 2. Create a Stargazer object with both models
+# 3. Add custom column names
+# 4. Render and print the comparison table
+```
+
+## Solutions
+
+### Solution 1:
+```{python}
+# Create summary statistics table
+summary_vars = data[['salary', 'education', 'experience']]
+summary_table = Stargazer(summary_vars)
+print(summary_table.render_ascii())
+```
+
+### Solution 2:
+```{python}
+# Fit regression model
+age_model = ols('salary ~ age', data=data).fit()
+
+# Create stargazer table
+age_table = Stargazer([age_model])
+age_table.title('Effect of Age on Salary')
+print(age_table.render_ascii())
+```
+
+### Solution 3:
+```{python}
+# Fit both models
+modelA = ols('salary ~ education', data=data).fit()
+modelB = ols('salary ~ education + age', data=data).fit()
+
+# Create comparison table
+comparison = Stargazer([modelA, modelB])
+comparison.title('Education and Age Effects on Salary')
+comparison.custom_columns(['Education Only', 'With Age Control'], [1, 1])
+print(comparison.render_ascii())
+```
+
+## Common Troubleshooting
+
+### Issue 1: Package Import Error
+If you get an import error, make sure stargazer is installed:
+```{python}
+#| eval: false
+!pip install stargazer
+```
+
+### Issue 2: Model Not Supported
+The Python stargazer package works best with statsmodels OLS models. If using sklearn, convert your results or use different methods.
+
+### Issue 3: Formatting Issues
+If LaTeX or HTML output looks wrong, check:
+- Special characters in variable names
+- Very long variable names
+- Missing or extra escape characters
+
+## Key Takeaways
+
+**Remember:**
+1. Stargazer creates publication-ready tables for regressions and summary statistics
+2. It supports multiple output formats: ASCII, LaTeX, and HTML
+3. Tables can be customized with titles, renamed variables, and custom notes
+4. Side-by-side model comparison helps show robustness
+5. Keep tables clean and readable for your audience
+6. Always explain significance levels and include key statistics
+
+## Next Steps
+
+Now that you know how to create publication-ready tables, you can:
+- Explore more advanced regression techniques (fixed effects, panel data)
+- Learn about data visualization with matplotlib or seaborn
+- Study statistical inference and hypothesis testing
+- Practice writing research papers with professional tables
+
+## Additional Resources
+
+- **Stargazer Documentation**: Check the package documentation for more options
+- **Statsmodels Documentation**: Learn more about regression models
+- **LaTeX Tables**: Study LaTeX table formatting for academic papers
+- **Academic Writing**: Learn how to effectively present statistical results
+
+Keep practicing and your tables will look professional and publication-ready!
