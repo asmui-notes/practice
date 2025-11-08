@@ -1,0 +1,140 @@
+---
+title: "Summary Statistics with Stargazer"
+format:
+  html:
+    code-fold: false
+jupyter: python3
+---
+
+## Introduction
+
+This document demonstrates how to create publication-quality summary statistics tables using the `stargazer` package in Python.
+
+## Setup
+
+First, let's install and import the necessary libraries:
+
+```{python}
+import pandas as pd
+import numpy as np
+from stargazer.stargazer import Stargazer
+
+# Set random seed for reproducibility
+np.random.seed(42)
+```
+
+## Create Sample Data
+
+Let's create a sample dataset with employee information:
+
+```{python}
+# Create sample data
+n = 200
+
+data = pd.DataFrame({
+    'salary': np.random.normal(50000, 15000, n),
+    'education': np.random.normal(16, 2, n),
+    'experience': np.random.normal(10, 5, n),
+    'age': np.random.normal(35, 8, n)
+})
+
+# Ensure positive values and reasonable ranges
+data['salary'] = np.abs(data['salary'])
+data['education'] = np.clip(data['education'], 12, 22)
+data['experience'] = np.clip(data['experience'], 0, 40)
+data['age'] = np.clip(data['age'], 22, 65)
+
+# Display first few rows
+print(data.head())
+print(f"\nData shape: {data.shape}")
+print(f"Data types:\n{data.dtypes}")
+```
+
+## Create Summary Statistics Table
+
+Now let's create a summary statistics table using Stargazer. The key is to ensure all data is numeric:
+
+```{python}
+# Create summary statistics table
+# Make sure all columns are numeric (float64)
+numeric_data = data[['salary', 'education', 'experience', 'age']].astype(float)
+
+stargazer = Stargazer(numeric_data)
+
+# Render as ASCII (for display in console/notebooks)
+print(stargazer.render_ascii())
+```
+
+## Customize the Table
+
+We can customize the table with better labels and formatting:
+
+```{python}
+# Create stargazer object with custom settings
+stargazer_custom = Stargazer(numeric_data)
+
+# Customize column names
+stargazer_custom.rename_covariates({
+    'salary': 'Annual Salary ($)',
+    'education': 'Years of Education',
+    'experience': 'Years of Experience',
+    'age': 'Age (years)'
+})
+
+# Set title
+stargazer_custom.title('Employee Characteristics Summary Statistics')
+
+# Render
+print(stargazer_custom.render_ascii())
+```
+
+## Export to LaTeX
+
+For academic papers, you can export to LaTeX format:
+
+```{python}
+# Generate LaTeX table
+latex_table = stargazer_custom.render_latex()
+
+# Save to file
+with open('summary_stats.tex', 'w') as f:
+    f.write(latex_table)
+
+print("LaTeX table saved to summary_stats.tex")
+print("\nFirst few lines of LaTeX output:")
+print('\n'.join(latex_table.split('\n')[:10]))
+```
+
+## Key Points to Avoid NotImplementedError
+
+The `NotImplementedError` with `<class 'str'>` typically occurs when:
+
+1. **Data contains string columns**: Make sure you select only numeric columns
+2. **Data types are object instead of float**: Use `.astype(float)` to convert
+3. **Missing data handling**: Stargazer may have issues with NaN values in some versions
+
+### Solution:
+
+```{python}
+# Best practice to avoid errors:
+# 1. Select only numeric columns
+# 2. Explicitly convert to float
+# 3. Handle missing values
+
+numeric_cols = data.select_dtypes(include=[np.number]).columns
+clean_data = data[numeric_cols].astype(float).dropna()
+
+# Now create Stargazer object
+stargazer_safe = Stargazer(clean_data)
+print(stargazer_safe.render_ascii())
+```
+
+## Conclusion
+
+By ensuring your data is:
+- Properly formatted as a pandas DataFrame
+- Contains only numeric columns
+- Explicitly converted to float type
+- Free of missing values (or handled appropriately)
+
+You can avoid the `NotImplementedError` and create beautiful summary statistics tables with Stargazer.

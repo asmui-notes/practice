@@ -1,0 +1,691 @@
+---
+title: "Creating Publication-Ready Tables with gtsummary in R"
+author: "R Programming Notes"
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    code-fold: false
+    theme: cosmo
+editor: visual
+---
+
+## Introduction to gtsummary
+
+The `gtsummary` package is a powerful R package designed to create publication-ready analytical and summary tables. It's particularly popular in medical research, epidemiology, and biostatistics for creating tables that are commonly seen in academic journals.
+
+### Key Features
+
+- **Automatic formatting**: Smart defaults that create beautiful tables with minimal code
+- **Flexibility**: Highly customizable to meet journal-specific requirements
+- **Integration**: Works seamlessly with `gt`, `flextable`, `kableExtra`, and other table packages
+- **Statistical reporting**: Automatically calculates and formats statistics appropriately
+- **Reproducibility**: Code-based approach ensures consistency across analyses
+
+## Installation and Setup
+
+```{r}
+#| eval: false
+
+# Install from CRAN
+install.packages("gtsummary")
+
+# Or install development version from GitHub
+# install.packages("devtools")
+# devtools::install_github("ddsjoberg/gtsummary")
+```
+
+```{r}
+#| eval: false
+
+# Load required packages
+library(gtsummary)
+library(dplyr)
+library(gt)        # For additional table customization
+library(tidyr)     # For data manipulation
+```
+
+## Step 1: Creating a Basic Summary Table
+
+### Understanding tbl_summary()
+
+The `tbl_summary()` function is the workhorse for creating descriptive statistics tables.
+
+```{r}
+#| eval: false
+
+# Using built-in trial dataset
+data("trial")
+
+# Basic summary table
+basic_table <- trial %>%
+  select(age, grade, response, trt) %>%
+  tbl_summary()
+
+basic_table
+```
+
+**What happens here:**
+
+- Continuous variables (age) → median and IQR by default
+- Categorical variables (grade, response) → counts and percentages
+- Automatic detection of variable types
+- Missing data is tracked and reported
+
+## Step 2: Stratifying by Groups
+
+### Adding by = argument
+
+One of the most common requirements is to compare groups side-by-side.
+
+```{r}
+#| eval: false
+
+# Stratify by treatment group
+stratified_table <- trial %>%
+  select(age, grade, response, trt) %>%
+  tbl_summary(by = trt)
+
+stratified_table
+```
+
+**Key points:**
+
+- The `by` argument creates columns for each level of the grouping variable
+- Automatically calculates statistics separately for each group
+- Maintains proper formatting across all columns
+
+## Step 3: Customizing Summary Statistics
+
+### Using statistic = argument
+
+Different journals require different statistical presentations.
+
+```{r}
+#| eval: false
+
+# Customize statistics displayed
+custom_stats_table <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = list(
+      all_continuous() ~ "{mean} ({sd})",     # Mean and SD for continuous
+      all_categorical() ~ "{n} / {N} ({p}%)"  # Count/Total (%) for categorical
+    )
+  )
+
+custom_stats_table
+```
+
+**Statistic placeholders:**
+
+- `{median}` - median value
+- `{mean}` - mean value
+- `{sd}` - standard deviation
+- `{min}`, `{max}` - minimum and maximum
+- `{p25}`, `{p75}` - 25th and 75th percentiles
+- `{n}` - count
+- `{N}` - total count
+- `{p}` - percentage
+
+## Step 4: Adding Labels and Missing Data Information
+
+### Using label = and missing = arguments
+
+Clear variable labels are essential for publication.
+
+```{r}
+#| eval: false
+
+# Add custom labels
+labeled_table <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(
+    by = trt,
+    label = list(
+      age ~ "Patient Age (years)",
+      marker ~ "Biomarker Level",
+      grade ~ "Tumor Grade",
+      response ~ "Treatment Response"
+    ),
+    missing = "no"  # Options: "no", "ifany", "always"
+  )
+
+labeled_table
+```
+
+**Missing data options:**
+
+- `"no"` - Don't show missing data row (default)
+- `"ifany"` - Show missing only if any exist
+- `"always"` - Always show missing data row
+
+## Step 5: Formatting Numbers and Decimals
+
+### Using digits = argument
+
+Control decimal places for professional presentation.
+
+```{r}
+#| eval: false
+
+# Control decimal places
+formatted_table <- trial %>%
+  select(age, marker, grade, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = list(
+      all_continuous() ~ "{mean} ({sd})"
+    ),
+    digits = list(
+      all_continuous() ~ 2,  # 2 decimal places for continuous variables
+      all_categorical() ~ c(0, 1)  # 0 decimals for n, 1 for percentage
+    )
+  )
+
+formatted_table
+```
+
+## Step 6: Adding Statistical Tests
+
+### Using add_p() function
+
+Compare groups with appropriate statistical tests.
+
+```{r}
+#| eval: false
+
+# Add p-values
+table_with_p <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p()
+
+table_with_p
+```
+
+**Default test selection:**
+
+- Continuous variables (2 groups) → Wilcoxon rank-sum test
+- Continuous variables (3+ groups) → Kruskal-Wallis test
+- Categorical variables → Chi-square test
+- Small cell counts → Fisher's exact test
+
+### Specifying Custom Tests
+
+```{r}
+#| eval: false
+
+# Specify custom tests
+table_custom_p <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p(
+    test = list(
+      all_continuous() ~ "t.test",      # Use t-test for continuous
+      all_categorical() ~ "fisher.test" # Use Fisher's for categorical
+    )
+  )
+
+table_custom_p
+```
+
+## Step 7: Adding Overall Column
+
+### Using add_overall() function
+
+Include a column showing statistics for the entire sample.
+
+```{r}
+#| eval: false
+
+# Add overall column
+table_with_overall <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_overall() %>%
+  add_p()
+
+table_with_overall
+```
+
+**Position options:**
+
+```{r}
+#| eval: false
+
+# Place overall column first
+table_overall_first <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_overall(last = FALSE) %>%
+  add_p()
+```
+
+## Step 8: Modifying Column Headers
+
+### Using modify_header() function
+
+Customize column labels for clarity.
+
+```{r}
+#| eval: false
+
+# Modify headers
+table_custom_headers <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(
+    by = trt,
+    label = list(
+      age ~ "Age (years)",
+      marker ~ "Marker Level"
+    )
+  ) %>%
+  modify_header(
+    label ~ "**Variable**",
+    stat_1 ~ "**Placebo**, N = {n}",
+    stat_2 ~ "**Treatment**, N = {n}"
+  )
+
+table_custom_headers
+```
+
+## Step 9: Adding Captions and Footnotes
+
+### Using modify_caption() and modify_footnote()
+
+Provide context and additional information.
+
+```{r}
+#| eval: false
+
+# Add caption and footnotes
+complete_table <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = list(all_continuous() ~ "{median} ({p25}, {p75})")
+  ) %>%
+  add_p() %>%
+  modify_caption("**Table 1. Patient Baseline Characteristics**") %>%
+  modify_footnote(
+    all_stat_cols() ~ "Median (IQR) for continuous variables; n (%) for categorical variables"
+  )
+
+complete_table
+```
+
+## Step 10: Bolding and Styling
+
+### Using bold_labels(), bold_p(), and italicize_levels()
+
+Enhance readability with text formatting.
+
+```{r}
+#| eval: false
+
+# Apply text formatting
+styled_table <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p() %>%
+  bold_labels() %>%              # Bold variable labels
+  bold_p(t = 0.05) %>%          # Bold p-values < 0.05
+  italicize_levels()            # Italicize categorical levels
+
+styled_table
+```
+
+## Step 11: Creating Regression Tables
+
+### Using tbl_regression()
+
+Present regression results in publication format.
+
+```{r}
+#| eval: false
+
+# Logistic regression
+logistic_model <- glm(
+  response ~ age + grade + trt,
+  data = trial,
+  family = binomial
+)
+
+# Create regression table
+reg_table <- tbl_regression(
+  logistic_model,
+  exponentiate = TRUE,  # Show odds ratios
+  label = list(
+    age ~ "Age (years)",
+    grade ~ "Tumor Grade",
+    trt ~ "Treatment Group"
+  )
+)
+
+reg_table
+```
+
+### Customizing Regression Output
+
+```{r}
+#| eval: false
+
+# Detailed regression table
+detailed_reg <- tbl_regression(
+  logistic_model,
+  exponentiate = TRUE,
+  label = list(
+    age ~ "Age (years)",
+    grade ~ "Tumor Grade",
+    trt ~ "Treatment"
+  )
+) %>%
+  add_global_p() %>%              # Add overall p-value for categorical vars
+  bold_p(t = 0.05) %>%           # Bold significant p-values
+  bold_labels() %>%
+  modify_header(
+    label ~ "**Characteristic**",
+    estimate ~ "**OR**",
+    ci ~ "**95% CI**",
+    p.value ~ "**P-value**"
+  ) %>%
+  modify_footnote(estimate ~ "OR = Odds Ratio, CI = Confidence Interval")
+
+detailed_reg
+```
+
+## Step 12: Combining Multiple Tables
+
+### Using tbl_merge() and tbl_stack()
+
+Create complex multi-part tables.
+
+```{r}
+#| eval: false
+
+# Create two separate models
+model1 <- glm(response ~ age + grade, data = trial, family = binomial)
+model2 <- glm(response ~ age + grade + trt, data = trial, family = binomial)
+
+# Create separate tables
+table1 <- tbl_regression(model1, exponentiate = TRUE)
+table2 <- tbl_regression(model2, exponentiate = TRUE)
+
+# Merge side by side
+merged_table <- tbl_merge(
+  list(table1, table2),
+  tab_spanner = c("**Unadjusted**", "**Adjusted**")
+)
+
+merged_table
+```
+
+## Step 13: Exporting Tables
+
+### Multiple Output Formats
+
+```{r}
+#| eval: false
+
+# Create your final table
+final_table <- trial %>%
+  select(age, marker, grade, response, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p() %>%
+  bold_labels()
+
+# Export to Word
+final_table %>%
+  as_flex_table() %>%
+  flextable::save_as_docx(path = "table1.docx")
+
+# Export to Excel
+final_table %>%
+  as_flex_table() %>%
+  flextable::save_as_xlsx(path = "table1.xlsx")
+
+# Export to LaTeX
+final_table %>%
+  as_kable_extra() %>%
+  writeLines("table1.tex")
+
+# Export to HTML
+final_table %>%
+  as_gt() %>%
+  gt::gtsave(filename = "table1.html")
+```
+
+## Step 14: Themes and Global Settings
+
+### Using set_gtsummary_theme()
+
+Apply consistent styling across all tables in your project.
+
+```{r}
+#| eval: false
+
+# Set theme for all tables
+theme_gtsummary_journal(journal = "jama")
+# Options: "jama", "lancet", "nejm", "qjecon"
+
+# Or create custom theme
+my_theme <- list(
+  "tbl_summary-str:continuous_stat" = "{median} ({p25} - {p75})",
+  "tbl_summary-str:categorical_stat" = "{n} ({p}%)",
+  "add_p.test.continuous_by2" = "t.test"
+)
+
+set_gtsummary_theme(my_theme)
+```
+
+### Resetting to Default
+
+```{r}
+#| eval: false
+
+# Reset to default theme
+reset_gtsummary_theme()
+```
+
+## Complete Example: Publication-Ready Table
+
+Here's a comprehensive example putting it all together:
+
+```{r}
+#| eval: false
+
+library(gtsummary)
+library(dplyr)
+
+# Load data
+data("trial")
+
+# Create publication-ready Table 1
+publication_table <- trial %>%
+  select(age, marker, stage, grade, response, death, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = list(
+      all_continuous() ~ "{median} ({p25}, {p75})",
+      all_categorical() ~ "{n} ({p}%)"
+    ),
+    digits = list(
+      all_continuous() ~ 1,
+      all_categorical() ~ c(0, 1)
+    ),
+    label = list(
+      age ~ "Age, years",
+      marker ~ "Marker Level, ng/mL",
+      stage ~ "T Stage",
+      grade ~ "Grade",
+      response ~ "Tumor Response",
+      death ~ "Patient Died"
+    ),
+    missing = "no"
+  ) %>%
+  add_overall(last = FALSE) %>%
+  add_p(
+    test = list(
+      all_continuous() ~ "wilcox.test",
+      all_categorical() ~ "chisq.test"
+    )
+  ) %>%
+  modify_header(
+    label ~ "**Characteristic**",
+    stat_0 ~ "**Overall**\nN = {N}",
+    stat_1 ~ "**Drug A**\nN = {n}",
+    stat_2 ~ "**Drug B**\nN = {n}",
+    p.value ~ "**P-value**"
+  ) %>%
+  modify_caption("**Table 1. Baseline Patient and Clinical Characteristics**") %>%
+  modify_footnote(
+    all_stat_cols() ~ "Median (Q1, Q3); n (%)",
+    p.value ~ "Wilcoxon rank sum test; Pearson's Chi-squared test"
+  ) %>%
+  bold_labels() %>%
+  bold_p(t = 0.05) %>%
+  italicize_levels()
+
+publication_table
+
+# Save to file
+publication_table %>%
+  as_flex_table() %>%
+  flextable::save_as_docx(path = "Table1_baseline_characteristics.docx")
+```
+
+## Advanced Tips for Publication
+
+### Tip 1: Handling Small Cell Counts
+
+For categorical variables with rare categories:
+
+```{r}
+#| eval: false
+
+trial %>%
+  select(grade, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p(test = all_categorical() ~ "fisher.test")  # Better for small counts
+```
+
+### Tip 2: Presenting Percentages Without Counts
+
+```{r}
+#| eval: false
+
+trial %>%
+  select(grade, response, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = all_categorical() ~ "{p}%"  # Only percentages
+  )
+```
+
+### Tip 3: Adding Sample Size to Headers
+
+```{r}
+#| eval: false
+
+trial %>%
+  select(age, grade, trt) %>%
+  tbl_summary(by = trt) %>%
+  modify_header(
+    update = list(
+      stat_1 ~ "**Drug A** (N={n})",
+      stat_2 ~ "**Drug B** (N={n})"
+    )
+  )
+```
+
+### Tip 4: Inline Reporting in Text
+
+```{r}
+#| eval: false
+
+# Create table
+my_table <- trial %>%
+  select(age, trt) %>%
+  tbl_summary(by = trt)
+
+# Extract inline statistics
+inline_text(my_table, variable = age, column = "Drug A")
+# Use in text: "The median age in Drug A group was `r inline_text(my_table, variable = age, column = 'Drug A')`"
+```
+
+## Common Customization Patterns
+
+### Pattern 1: Medical Journal Style
+
+```{r}
+#| eval: false
+
+theme_gtsummary_journal("jama")
+
+trial %>%
+  select(age, marker, grade, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p() %>%
+  add_overall() %>%
+  bold_p()
+```
+
+### Pattern 2: Compact Format
+
+```{r}
+#| eval: false
+
+theme_gtsummary_compact()
+
+trial %>%
+  select(age, marker, grade, trt) %>%
+  tbl_summary(by = trt) %>%
+  add_p()
+```
+
+### Pattern 3: Mean ± SD Presentation
+
+```{r}
+#| eval: false
+
+trial %>%
+  select(age, marker, trt) %>%
+  tbl_summary(
+    by = trt,
+    statistic = all_continuous() ~ "{mean} ± {sd}"
+  )
+```
+
+## Resources and Further Learning
+
+- **Official documentation**: [https://www.danieldsjoberg.com/gtsummary/](https://www.danieldsjoberg.com/gtsummary/)
+- **Gallery of examples**: [https://www.danieldsjoberg.com/gtsummary/articles/gallery.html](https://www.danieldsjoberg.com/gtsummary/articles/gallery.html)
+- **Vignettes**: Available in R with `vignette(package = "gtsummary")`
+
+## Summary Checklist for Publication Tables
+
+- [ ] Choose appropriate summary statistics for your field
+- [ ] Add clear, descriptive variable labels
+- [ ] Include sample sizes in column headers
+- [ ] Add appropriate statistical tests with p-values
+- [ ] Format numbers to appropriate decimal places
+- [ ] Bold significant results (if journal allows)
+- [ ] Add descriptive caption
+- [ ] Include footnote explaining abbreviations and statistics
+- [ ] Verify all group comparisons are correct
+- [ ] Export in required format (Word, LaTeX, HTML)
+- [ ] Review for consistency with journal guidelines
+
+## Conclusion
+
+The `gtsummary` package streamlines the creation of publication-quality tables in R. By following these step-by-step instructions, you can:
+
+1. Create professional summary tables with minimal code
+2. Customize every aspect to meet journal requirements
+3. Ensure reproducibility and consistency
+4. Save time on table formatting
+
+Start with basic tables and progressively add customization as needed. The package's smart defaults mean you can create good tables quickly, then refine them for publication standards.
