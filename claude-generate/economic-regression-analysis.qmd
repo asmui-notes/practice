@@ -1,0 +1,535 @@
+---
+title: "Multiple Linear Regression Analysis with Statistical Validation"
+author: "Economic Data Analysis"
+date: today
+format:
+  docx:
+    reference-doc: null
+    toc: true
+    number-sections: true
+    highlight-style: github
+execute:
+  echo: true
+  warning: false
+  message: false
+---
+
+# Introduction
+
+This document demonstrates a comprehensive multiple linear regression analysis using economic data, including various statistical validation procedures:
+
+- General fitness of the model
+- Significance of regression coefficients
+- Goodness of fit measures
+- Heteroscedasticity testing
+- Serial correlation testing
+- Multicollinearity assessment
+
+# Setup and Libraries
+
+```{r setup}
+# Load required libraries
+library(tidyverse)      # Data manipulation
+library(dynlm)          # Dynamic linear models with lags
+library(gtsummary)      # Table formatting (tbl_regression)
+library(lmtest)         # Statistical tests (BP test, BG test, DW test)
+library(car)            # VIF for multicollinearity
+library(flextable)      # Additional table formatting for Word
+library(zoo)            # Time series objects
+
+# Set options for better table display
+options(scipen = 999)
+```
+
+# Data Loading and Exploration
+
+```{r load-data}
+# Load the economic data
+data_raw <- read_csv('/Users/asmuie/Downloads/economic data.csv')
+
+# Display structure
+glimpse(data_raw)
+```
+
+```{r data-summary}
+# Summary statistics
+summary(data_raw)
+```
+
+```{r data-preview}
+# Preview first few rows
+head(data_raw) %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla()
+```
+
+# Data Preparation
+
+```{r prepare-data}
+# Convert to time series object for dynlm
+# Assuming the data has a time component - adjust frequency as needed
+# frequency = 12 for monthly, 4 for quarterly, 1 for annual
+
+# Create time series object (adjust based on your data structure)
+data_ts <- data_raw %>%
+  mutate(time_index = row_number()) %>%
+  as.data.frame()
+
+# Convert to zoo object for dynlm
+# Replace 'car_registration' and other variable names with actual column names
+data_zoo <- zoo(data_ts, order.by = data_ts$time_index)
+
+# Display available variables
+cat("Available variables in the dataset:\n")
+names(data_raw)
+```
+
+# Model Specification
+
+```{r model-specification}
+# Example: Multiple regression with lagged car registration
+# IMPORTANT: Replace variable names with actual column names from your dataset
+# This is a template - adjust the formula based on your specific variables
+
+# Example formula structure:
+# dependent_var ~ independent_var1 + independent_var2 + L(car_registration, 1)
+# where L(variable, k) creates a lag of k periods
+
+# Model with lag variable using dynlm
+# Replace 'dependent_variable' and 'independent_variables' with actual names
+model_dynlm <- dynlm(
+  formula = as.formula(paste(
+    names(data_raw)[1], "~",
+    paste(names(data_raw)[2:min(4, ncol(data_raw))], collapse = " + "),
+    "+ L(", names(data_raw)[2], ", 1)"
+  )),
+  data = data_zoo
+)
+
+# Display model summary
+summary(model_dynlm)
+```
+
+# Model Summary with tbl_regression
+
+```{r tbl-regression}
+# Formatted regression table using gtsummary
+tbl_regression(
+  model_dynlm,
+  estimate_fun = function(x) style_number(x, digits = 4),
+  pvalue_fun = function(x) style_pvalue(x, digits = 3),
+  label = list(
+    # Add custom labels here based on your variables
+  )
+) %>%
+  add_glance_table(
+    include = c(r.squared, adj.r.squared, AIC, BIC, nobs)
+  ) %>%
+  bold_p(t = 0.05) %>%
+  bold_labels() %>%
+  italicize_levels() %>%
+  modify_header(
+    label = "**Variable**",
+    estimate = "**Coefficient**",
+    std.error = "**SE**",
+    statistic = "**t-statistic**",
+    p.value = "**p-value**"
+  ) %>%
+  modify_caption("**Table 1. Multiple Linear Regression Results**")
+```
+
+# Statistical Validation
+
+## General Fitness of the Model
+
+```{r model-fitness}
+# Extract model statistics
+model_summary <- summary(model_dynlm)
+f_statistic <- model_summary$fstatistic
+f_value <- f_statistic[1]
+df1 <- f_statistic[2]
+df2 <- f_statistic[3]
+p_value <- pf(f_value, df1, df2, lower.tail = FALSE)
+
+# Create fitness table
+fitness_results <- data.frame(
+  Statistic = c("R-squared", "Adjusted R-squared", "F-statistic",
+                "F-test df1", "F-test df2", "F-test p-value",
+                "Root MSE", "Number of Observations"),
+  Value = c(
+    round(model_summary$r.squared, 4),
+    round(model_summary$adj.r.squared, 4),
+    round(f_value, 4),
+    df1,
+    df2,
+    format.pval(p_value, digits = 4),
+    round(model_summary$sigma, 4),
+    length(model_dynlm$residuals)
+  )
+)
+
+# Display as formatted table
+fitness_results %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 2. Model Fitness Statistics")
+```
+
+**Interpretation:**
+
+- **R-squared** (`r round(model_summary$r.squared, 4)`): Proportion of variance explained by the model
+- **Adjusted R-squared** (`r round(model_summary$adj.r.squared, 4)`): R-squared adjusted for number of predictors
+- **F-statistic** (`r round(f_value, 4)`): Tests overall model significance
+- **p-value** (`r format.pval(p_value, digits = 4)`): `r ifelse(p_value < 0.05, "Model is statistically significant (p < 0.05)", "Model is not statistically significant")`
+
+## Significance of Regression Coefficients
+
+```{r coefficient-significance}
+# Extract coefficient table
+coef_table <- summary(model_dynlm)$coefficients %>%
+  as.data.frame() %>%
+  rownames_to_column("Variable") %>%
+  rename(
+    Coefficient = Estimate,
+    `Std. Error` = `Std. Error`,
+    `t-value` = `t value`,
+    `p-value` = `Pr(>|t|)`
+  ) %>%
+  mutate(
+    Significance = case_when(
+      `p-value` < 0.001 ~ "***",
+      `p-value` < 0.01 ~ "**",
+      `p-value` < 0.05 ~ "*",
+      `p-value` < 0.1 ~ ".",
+      TRUE ~ ""
+    ),
+    `95% CI Lower` = Coefficient - 1.96 * `Std. Error`,
+    `95% CI Upper` = Coefficient + 1.96 * `Std. Error`
+  )
+
+# Display formatted table
+coef_table %>%
+  flextable() %>%
+  colformat_double(
+    j = c("Coefficient", "Std. Error", "t-value", "95% CI Lower", "95% CI Upper"),
+    digits = 4
+  ) %>%
+  colformat_double(j = "p-value", digits = 4) %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 3. Regression Coefficients with Significance Tests") %>%
+  footnote(
+    i = 1, j = 1,
+    value = as_paragraph("Significance codes: *** p<0.001, ** p<0.01, * p<0.05, . p<0.1"),
+    ref_symbols = "a",
+    part = "header"
+  )
+```
+
+## Goodness of Fit Measures
+
+```{r goodness-of-fit}
+# Calculate additional goodness of fit measures
+n <- length(model_dynlm$residuals)
+k <- length(model_dynlm$coefficients) - 1
+aic <- AIC(model_dynlm)
+bic <- BIC(model_dynlm)
+log_lik <- logLik(model_dynlm)
+
+# Mean Absolute Error
+mae <- mean(abs(model_dynlm$residuals), na.rm = TRUE)
+
+# Mean Absolute Percentage Error (if applicable)
+fitted_vals <- fitted(model_dynlm)
+actual_vals <- fitted_vals + model_dynlm$residuals
+mape <- mean(abs((actual_vals - fitted_vals) / actual_vals) * 100, na.rm = TRUE)
+
+# Root Mean Squared Error
+rmse <- sqrt(mean(model_dynlm$residuals^2, na.rm = TRUE))
+
+# Create goodness of fit table
+gof_results <- data.frame(
+  Measure = c(
+    "R-squared",
+    "Adjusted R-squared",
+    "AIC (Akaike Information Criterion)",
+    "BIC (Bayesian Information Criterion)",
+    "Log-Likelihood",
+    "RMSE (Root Mean Squared Error)",
+    "MAE (Mean Absolute Error)",
+    "MAPE (Mean Absolute Percentage Error)"
+  ),
+  Value = c(
+    round(model_summary$r.squared, 4),
+    round(model_summary$adj.r.squared, 4),
+    round(aic, 2),
+    round(bic, 2),
+    round(as.numeric(log_lik), 2),
+    round(rmse, 4),
+    round(mae, 4),
+    round(mape, 2)
+  ),
+  Interpretation = c(
+    paste0(round(model_summary$r.squared * 100, 2), "% variance explained"),
+    "Adjusted for number of predictors",
+    "Lower is better",
+    "Lower is better (penalizes complexity more)",
+    "Higher is better",
+    "Average prediction error",
+    "Average absolute error",
+    "Average percentage error (%)"
+  )
+)
+
+# Display table
+gof_results %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 4. Goodness of Fit Measures")
+```
+
+## Heteroscedasticity Test
+
+```{r heteroscedasticity}
+# Breusch-Pagan test for heteroscedasticity
+# H0: Homoscedasticity (constant variance)
+# H1: Heteroscedasticity (non-constant variance)
+
+bp_test <- bptest(model_dynlm)
+
+# Create results table
+hetero_results <- data.frame(
+  Test = "Breusch-Pagan Test",
+  Statistic = round(bp_test$statistic, 4),
+  `p-value` = round(bp_test$p.value, 4),
+  Decision = ifelse(
+    bp_test$p.value < 0.05,
+    "Reject H0: Heteroscedasticity present",
+    "Fail to reject H0: Homoscedasticity"
+  ),
+  check.names = FALSE
+)
+
+# Display table
+hetero_results %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 5. Heteroscedasticity Test Results") %>%
+  footnote(
+    i = 1, j = 1,
+    value = as_paragraph("H0: Homoscedasticity (constant error variance). Significance level: α = 0.05"),
+    ref_symbols = "a",
+    part = "header"
+  )
+```
+
+**Interpretation:** `r if(bp_test$p.value < 0.05) {"The Breusch-Pagan test indicates heteroscedasticity (p < 0.05), suggesting that the variance of errors is not constant. Consider using robust standard errors or weighted least squares."} else {"The Breusch-Pagan test suggests homoscedasticity (p ≥ 0.05), indicating constant error variance, which is a desired property."}`
+
+## Serial Correlation Test
+
+```{r serial-correlation}
+# Durbin-Watson test
+dw_test <- dwtest(model_dynlm)
+
+# Breusch-Godfrey test for higher-order serial correlation
+bg_test <- bgtest(model_dynlm, order = 2)
+
+# Create results table
+serial_results <- data.frame(
+  Test = c("Durbin-Watson Test", "Breusch-Godfrey Test (LM test, order=2)"),
+  Statistic = c(round(dw_test$statistic, 4), round(bg_test$statistic, 4)),
+  `p-value` = c(round(dw_test$p.value, 4), round(bg_test$p.value, 4)),
+  Decision = c(
+    ifelse(
+      dw_test$p.value < 0.05,
+      "Reject H0: Serial correlation present",
+      "Fail to reject H0: No serial correlation"
+    ),
+    ifelse(
+      bg_test$p.value < 0.05,
+      "Reject H0: Serial correlation present",
+      "Fail to reject H0: No serial correlation"
+    )
+  ),
+  check.names = FALSE
+)
+
+# Display table
+serial_results %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 6. Serial Correlation Test Results") %>%
+  footnote(
+    i = 1, j = 1,
+    value = as_paragraph("H0: No serial correlation in residuals. Significance level: α = 0.05"),
+    ref_symbols = "a",
+    part = "header"
+  )
+```
+
+**Interpretation:**
+
+- **Durbin-Watson Test:** `r if(dw_test$p.value < 0.05) {"Evidence of serial correlation (p < 0.05). The errors are not independent."} else {"No evidence of serial correlation (p ≥ 0.05)."}`
+- **Breusch-Godfrey Test:** `r if(bg_test$p.value < 0.05) {"Evidence of serial correlation up to order 2 (p < 0.05)."} else {"No evidence of serial correlation up to order 2 (p ≥ 0.05)."}`
+
+## Multicollinearity Test
+
+```{r multicollinearity}
+# Variance Inflation Factor (VIF)
+# VIF > 10 indicates serious multicollinearity
+# VIF > 5 indicates moderate multicollinearity
+
+vif_values <- vif(model_dynlm)
+
+# Create VIF table
+vif_results <- data.frame(
+  Variable = names(vif_values),
+  VIF = round(vif_values, 4),
+  Assessment = case_when(
+    vif_values > 10 ~ "Serious multicollinearity",
+    vif_values > 5 ~ "Moderate multicollinearity",
+    TRUE ~ "Low multicollinearity"
+  )
+)
+
+# Display table
+vif_results %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  set_caption("Table 7. Variance Inflation Factor (VIF) for Multicollinearity") %>%
+  footnote(
+    i = 1, j = 1,
+    value = as_paragraph("VIF > 10: Serious multicollinearity; VIF > 5: Moderate multicollinearity; VIF < 5: Low multicollinearity"),
+    ref_symbols = "a",
+    part = "header"
+  )
+```
+
+**Interpretation:**
+
+```{r vif-interpretation, results='asis'}
+if(any(vif_values > 10)) {
+  cat("Warning: Serious multicollinearity detected for some variables (VIF > 10). Consider removing or combining highly correlated predictors.\n\n")
+} else if(any(vif_values > 5)) {
+  cat("Caution: Moderate multicollinearity detected for some variables (VIF > 5). Monitor these variables carefully.\n\n")
+} else {
+  cat("All VIF values are below 5, indicating low multicollinearity among predictors.\n\n")
+}
+```
+
+# Diagnostic Plots
+
+```{r diagnostic-plots, fig.width=10, fig.height=8}
+# Create diagnostic plots
+par(mfrow = c(2, 2))
+plot(model_dynlm)
+par(mfrow = c(1, 1))
+```
+
+# Summary and Conclusions
+
+## Model Adequacy Summary
+
+```{r final-summary}
+# Create comprehensive summary table
+summary_table <- data.frame(
+  Test = c(
+    "Model Significance (F-test)",
+    "Homoscedasticity (BP test)",
+    "Serial Correlation (DW test)",
+    "Serial Correlation (BG test)",
+    "Multicollinearity (max VIF)"
+  ),
+  Result = c(
+    ifelse(p_value < 0.05, "PASS", "FAIL"),
+    ifelse(bp_test$p.value >= 0.05, "PASS", "FAIL"),
+    ifelse(dw_test$p.value >= 0.05, "PASS", "FAIL"),
+    ifelse(bg_test$p.value >= 0.05, "PASS", "FAIL"),
+    ifelse(max(vif_values) < 5, "PASS", ifelse(max(vif_values) < 10, "WARNING", "FAIL"))
+  ),
+  `p-value / Value` = c(
+    format.pval(p_value, digits = 4),
+    format.pval(bp_test$p.value, digits = 4),
+    format.pval(dw_test$p.value, digits = 4),
+    format.pval(bg_test$p.value, digits = 4),
+    as.character(round(max(vif_values), 2))
+  ),
+  check.names = FALSE
+)
+
+# Display table
+summary_table %>%
+  flextable() %>%
+  autofit() %>%
+  theme_vanilla() %>%
+  bold(part = "header") %>%
+  bg(i = ~ Result == "FAIL", bg = "#ffcccc") %>%
+  bg(i = ~ Result == "WARNING", bg = "#fff5cc") %>%
+  bg(i = ~ Result == "PASS", bg = "#ccffcc") %>%
+  set_caption("Table 8. Model Adequacy Summary")
+```
+
+## Key Findings
+
+1. **Model Fitness:** The model's R-squared is `r round(model_summary$r.squared, 4)`, indicating that `r round(model_summary$r.squared * 100, 2)`% of the variance in the dependent variable is explained by the predictors.
+
+2. **Statistical Significance:** The F-test p-value is `r format.pval(p_value, digits = 4)`, `r if(p_value < 0.05) {"indicating the model is statistically significant."} else {"indicating the model is not statistically significant."}`
+
+3. **Assumptions:** Based on diagnostic tests:
+   - Homoscedasticity: `r if(bp_test$p.value >= 0.05) {"Assumption met"} else {"Assumption violated"}`
+   - No serial correlation: `r if(dw_test$p.value >= 0.05 & bg_test$p.value >= 0.05) {"Assumption met"} else {"Assumption violated"}`
+   - No multicollinearity: `r if(max(vif_values) < 5) {"Assumption met"} else if(max(vif_values) < 10) {"Moderate concern"} else {"Serious concern"}`
+
+## Recommendations
+
+```{r recommendations, results='asis'}
+cat("Based on the diagnostic tests:\n\n")
+
+if(bp_test$p.value < 0.05) {
+  cat("- Consider using heteroscedasticity-robust standard errors (HC estimators)\n")
+  cat("- Investigate potential transformations of variables\n\n")
+}
+
+if(dw_test$p.value < 0.05 || bg_test$p.value < 0.05) {
+  cat("- Address serial correlation by including additional lags or different model specification\n")
+  cat("- Consider using Newey-West standard errors\n\n")
+}
+
+if(max(vif_values) > 5) {
+  cat("- Address multicollinearity by:\n")
+  cat("  - Removing highly correlated predictors\n")
+  cat("  - Using ridge regression or principal components\n")
+  cat("  - Collecting more data if possible\n\n")
+}
+
+if(p_value < 0.05 && bp_test$p.value >= 0.05 &&
+   dw_test$p.value >= 0.05 && bg_test$p.value >= 0.05 &&
+   max(vif_values) < 5) {
+  cat("- The model meets all major regression assumptions\n")
+  cat("- The model is suitable for inference and prediction\n")
+  cat("- Consider validating the model on holdout data\n\n")
+}
+```
+
+# References
+
+- Breusch, T. S., & Pagan, A. R. (1979). A simple test for heteroscedasticity and random coefficient variation.
+- Durbin, J., & Watson, G. S. (1950). Testing for serial correlation in least squares regression.
+- Godfrey, L. G. (1978). Testing against general autoregressive and moving average error models.
+- Belsley, D. A., Kuh, E., & Welsch, R. E. (1980). Regression diagnostics: Identifying influential data and sources of collinearity.
+
+---
+
+**Note:** Please ensure to replace the variable names in the model specification section with the actual column names from your economic data CSV file. The current template uses the first few columns as an example.
