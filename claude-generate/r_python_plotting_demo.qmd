@@ -1,0 +1,458 @@
+---
+title: "Multi-Language Data Visualization with Quarto"
+subtitle: "Integrating R's ggplot2 and Python Plotting"
+author: "Quarto Demo"
+format:
+  html:
+    code-fold: false
+    toc: true
+    theme: cosmo
+execute:
+  warning: false
+  message: false
+---
+
+## Introduction
+
+This document demonstrates one of Quarto's most powerful features: the ability to seamlessly integrate multiple programming languages in a single document. We'll explore data visualization using both **R's ggplot2** (from the tidyverse) and **Python's matplotlib and seaborn** libraries.
+
+## R Visualization with ggplot2
+
+### Setting Up R Environment
+
+First, let's load the necessary R libraries:
+
+```{r}
+#| label: setup-r
+library(tidyverse)
+library(ggplot2)
+
+# Display package versions
+cat("ggplot2 version:", as.character(packageVersion("ggplot2")), "\n")
+cat("tidyverse version:", as.character(packageVersion("tidyverse")), "\n")
+```
+
+### Example 1: Scatter Plot with ggplot2
+
+Let's use the built-in `mtcars` dataset to create a scatter plot:
+
+```{r}
+#| label: r-scatter
+#| fig-cap: "Relationship between Car Weight and MPG"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(mtcars, aes(x = wt, y = mpg, color = factor(cyl))) +
+  geom_point(size = 3, alpha = 0.7) +
+  geom_smooth(method = "lm", se = TRUE, linetype = "dashed") +
+  labs(
+    title = "Car Weight vs. Fuel Efficiency",
+    subtitle = "Colored by number of cylinders",
+    x = "Weight (1000 lbs)",
+    y = "Miles per Gallon",
+    color = "Cylinders"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    legend.position = "bottom"
+  ) +
+  scale_color_brewer(palette = "Set1")
+```
+
+### Example 2: Box Plot with ggplot2
+
+```{r}
+#| label: r-boxplot
+#| fig-cap: "Distribution of MPG by Number of Cylinders"
+#| fig-width: 8
+#| fig-height: 5
+
+ggplot(mtcars, aes(x = factor(cyl), y = mpg, fill = factor(cyl))) +
+  geom_boxplot(alpha = 0.7, outlier.shape = 16, outlier.size = 2) +
+  geom_jitter(width = 0.2, alpha = 0.3, size = 2) +
+  labs(
+    title = "Fuel Efficiency Distribution by Cylinder Count",
+    x = "Number of Cylinders",
+    y = "Miles per Gallon",
+    fill = "Cylinders"
+  ) +
+  theme_light() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    legend.position = "none"
+  ) +
+  scale_fill_brewer(palette = "Pastel1")
+```
+
+### Example 3: Faceted Visualization
+
+```{r}
+#| label: r-facet
+#| fig-cap: "Horsepower vs. MPG, Faceted by Transmission Type"
+#| fig-width: 10
+#| fig-height: 5
+
+mtcars_labeled <- mtcars %>%
+  mutate(
+    transmission = ifelse(am == 0, "Automatic", "Manual"),
+    cyl_label = paste(cyl, "cylinders")
+  )
+
+ggplot(mtcars_labeled, aes(x = hp, y = mpg, color = cyl_label)) +
+  geom_point(size = 3, alpha = 0.7) +
+  geom_smooth(method = "loess", se = TRUE, alpha = 0.2) +
+  facet_wrap(~transmission, ncol = 2) +
+  labs(
+    title = "Horsepower vs. Fuel Efficiency",
+    subtitle = "Comparison between transmission types",
+    x = "Horsepower",
+    y = "Miles per Gallon",
+    color = "Engine"
+  ) +
+  theme_bw() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    strip.background = element_rect(fill = "lightblue"),
+    strip.text = element_text(size = 12, face = "bold")
+  ) +
+  scale_color_viridis_d()
+```
+
+## Python Visualization
+
+### Setting Up Python Environment
+
+Now let's switch to Python and load the necessary libraries:
+
+```{python}
+#| label: setup-python
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+# Set style
+sns.set_theme(style="whitegrid")
+plt.rcParams['figure.dpi'] = 100
+
+print(f"Pandas version: {pd.__version__}")
+print(f"NumPy version: {np.__version__}")
+print(f"Matplotlib version: {plt.matplotlib.__version__}")
+print(f"Seaborn version: {sns.__version__}")
+```
+
+### Example 1: Scatter Plot with Matplotlib
+
+```{python}
+#| label: py-scatter
+#| fig-cap: "Iris Dataset: Sepal Dimensions"
+#| fig-width: 8
+#| fig-height: 5
+
+# Load iris dataset
+iris = sns.load_dataset('iris')
+
+# Create scatter plot
+fig, ax = plt.subplots(figsize=(10, 6))
+
+for species in iris['species'].unique():
+    species_data = iris[iris['species'] == species]
+    ax.scatter(
+        species_data['sepal_length'],
+        species_data['sepal_width'],
+        label=species.capitalize(),
+        alpha=0.6,
+        s=100,
+        edgecolors='black',
+        linewidth=0.5
+    )
+
+ax.set_xlabel('Sepal Length (cm)', fontsize=12)
+ax.set_ylabel('Sepal Width (cm)', fontsize=12)
+ax.set_title('Iris Dataset: Sepal Dimensions by Species', fontsize=14, fontweight='bold')
+ax.legend(title='Species', fontsize=10)
+ax.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+```
+
+### Example 2: Seaborn Violin Plot
+
+```{python}
+#| label: py-violin
+#| fig-cap: "Distribution of Petal Length by Species"
+#| fig-width: 10
+#| fig-height: 6
+
+# Create violin plot
+fig, ax = plt.subplots(figsize=(10, 6))
+
+sns.violinplot(
+    data=iris,
+    x='species',
+    y='petal_length',
+    palette='Set2',
+    inner='box',
+    ax=ax
+)
+
+# Add individual points
+sns.stripplot(
+    data=iris,
+    x='species',
+    y='petal_length',
+    color='black',
+    alpha=0.3,
+    size=3,
+    ax=ax
+)
+
+ax.set_xlabel('Species', fontsize=12)
+ax.set_ylabel('Petal Length (cm)', fontsize=12)
+ax.set_title('Distribution of Petal Length by Species', fontsize=14, fontweight='bold')
+ax.set_xticklabels([label.get_text().capitalize() for label in ax.get_xticklabels()])
+plt.tight_layout()
+plt.show()
+```
+
+### Example 3: Correlation Heatmap
+
+```{python}
+#| label: py-heatmap
+#| fig-cap: "Correlation Matrix of Iris Features"
+#| fig-width: 8
+#| fig-height: 6
+
+# Calculate correlation matrix
+correlation = iris.select_dtypes(include=[np.number]).corr()
+
+# Create heatmap
+fig, ax = plt.subplots(figsize=(8, 6))
+
+sns.heatmap(
+    correlation,
+    annot=True,
+    cmap='coolwarm',
+    center=0,
+    square=True,
+    linewidths=1,
+    cbar_kws={'shrink': 0.8},
+    fmt='.2f',
+    ax=ax
+)
+
+ax.set_title('Correlation Matrix of Iris Features', fontsize=14, fontweight='bold', pad=20)
+plt.tight_layout()
+plt.show()
+```
+
+### Example 4: Multi-panel Plot with Seaborn
+
+```{python}
+#| label: py-pairplot
+#| fig-cap: "Pairwise Relationships in Iris Dataset"
+#| fig-width: 10
+#| fig-height: 10
+
+# Create pairplot
+pairplot = sns.pairplot(
+    iris,
+    hue='species',
+    palette='husl',
+    diag_kind='kde',
+    plot_kws={'alpha': 0.6, 's': 50, 'edgecolor': 'black', 'linewidth': 0.5},
+    diag_kws={'alpha': 0.7, 'linewidth': 2}
+)
+
+pairplot.fig.suptitle('Pairwise Relationships in Iris Dataset',
+                       fontsize=16,
+                       fontweight='bold',
+                       y=1.01)
+plt.tight_layout()
+plt.show()
+```
+
+## Sharing Data Between R and Python
+
+One of Quarto's amazing features is the ability to share data between R and Python using the `reticulate` package!
+
+### From R to Python
+
+Let's create a dataset in R and use it in Python:
+
+```{r}
+#| label: r-to-python-data
+
+# Create a summary dataset in R
+cars_summary <- mtcars %>%
+  group_by(cyl) %>%
+  summarise(
+    avg_mpg = mean(mpg),
+    avg_hp = mean(hp),
+    avg_wt = mean(wt),
+    count = n()
+  ) %>%
+  arrange(cyl)
+
+print(cars_summary)
+```
+
+Now let's visualize this R data in Python:
+
+```{python}
+#| label: python-from-r
+#| fig-cap: "Car Statistics by Cylinder Count (Data from R)"
+#| fig-width: 10
+#| fig-height: 5
+
+# Access R data in Python using r object
+cars_summary_py = r.cars_summary
+
+# Create subplots
+fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+
+# Plot 1: Average MPG and HP
+x = cars_summary_py['cyl']
+width = 0.35
+
+ax1_twin = ax1.twinx()
+bars1 = ax1.bar(x - width/2, cars_summary_py['avg_mpg'], width,
+                label='Avg MPG', color='skyblue', alpha=0.8)
+bars2 = ax1_twin.bar(x + width/2, cars_summary_py['avg_hp'], width,
+                     label='Avg HP', color='salmon', alpha=0.8)
+
+ax1.set_xlabel('Number of Cylinders', fontsize=11)
+ax1.set_ylabel('Average MPG', fontsize=11, color='skyblue')
+ax1_twin.set_ylabel('Average Horsepower', fontsize=11, color='salmon')
+ax1.set_title('Average MPG and Horsepower by Cylinder Count',
+              fontsize=12, fontweight='bold')
+ax1.tick_params(axis='y', labelcolor='skyblue')
+ax1_twin.tick_params(axis='y', labelcolor='salmon')
+ax1.legend(loc='upper left')
+ax1_twin.legend(loc='upper right')
+ax1.grid(True, alpha=0.3)
+
+# Plot 2: Count of cars
+ax2.bar(cars_summary_py['cyl'], cars_summary_py['count'],
+        color='lightgreen', alpha=0.8, edgecolor='black', linewidth=1)
+ax2.set_xlabel('Number of Cylinders', fontsize=11)
+ax2.set_ylabel('Number of Cars', fontsize=11)
+ax2.set_title('Car Count by Cylinder Count', fontsize=12, fontweight='bold')
+ax2.grid(True, alpha=0.3, axis='y')
+
+# Add value labels on bars
+for i, (cyl, count) in enumerate(zip(cars_summary_py['cyl'], cars_summary_py['count'])):
+    ax2.text(cyl, count + 0.3, str(int(count)), ha='center', fontsize=10, fontweight='bold')
+
+plt.tight_layout()
+plt.show()
+```
+
+### From Python to R
+
+Let's create data in Python and use it in R:
+
+```{python}
+#| label: python-to-r-data
+
+# Create a summary in Python
+iris_summary = iris.groupby('species').agg({
+    'sepal_length': ['mean', 'std'],
+    'sepal_width': ['mean', 'std'],
+    'petal_length': ['mean', 'std'],
+    'petal_width': ['mean', 'std']
+}).round(2)
+
+print(iris_summary)
+
+# Flatten for easier use in R
+iris_summary_flat = iris.groupby('species').agg({
+    'sepal_length': 'mean',
+    'petal_length': 'mean',
+    'sepal_width': 'mean',
+    'petal_width': 'mean'
+}).reset_index()
+
+print("\nFlattened summary:")
+print(iris_summary_flat)
+```
+
+Now let's visualize this Python data in R:
+
+```{r}
+#| label: r-from-python
+#| fig-cap: "Iris Summary Statistics (Data from Python)"
+#| fig-width: 10
+#| fig-height: 6
+
+# Access Python data in R using py object
+iris_summary_r <- py$iris_summary_flat
+
+# Reshape for plotting
+iris_long <- iris_summary_r %>%
+  pivot_longer(
+    cols = -species,
+    names_to = "measurement",
+    values_to = "value"
+  ) %>%
+  mutate(
+    measurement = str_replace_all(measurement, "_", " ") %>%
+      str_to_title()
+  )
+
+# Create grouped bar plot
+ggplot(iris_long, aes(x = species, y = value, fill = measurement)) +
+  geom_col(position = "dodge", alpha = 0.8, color = "black", linewidth = 0.3) +
+  geom_text(
+    aes(label = round(value, 1)),
+    position = position_dodge(width = 0.9),
+    vjust = -0.5,
+    size = 3
+  ) +
+  labs(
+    title = "Average Measurements by Iris Species",
+    subtitle = "Data created in Python, visualized in R",
+    x = "Species",
+    y = "Average Value (cm)",
+    fill = "Measurement Type"
+  ) +
+  theme_minimal() +
+  theme(
+    plot.title = element_text(size = 16, face = "bold"),
+    plot.subtitle = element_text(size = 11, color = "gray40"),
+    legend.position = "bottom",
+    axis.text.x = element_text(size = 11)
+  ) +
+  scale_fill_brewer(palette = "Set3") +
+  scale_x_discrete(labels = c("Setosa", "Versicolor", "Virginica"))
+```
+
+## Summary
+
+This document has demonstrated:
+
+1. **R Visualization with ggplot2**:
+   - Scatter plots with regression lines
+   - Box plots with overlaid data points
+   - Faceted visualizations for multi-dimensional analysis
+
+2. **Python Visualization**:
+   - Matplotlib scatter plots with custom styling
+   - Seaborn violin plots showing distributions
+   - Correlation heatmaps
+   - Pair plots for comprehensive data exploration
+
+3. **Cross-Language Integration**:
+   - Sharing data from R to Python
+   - Sharing data from Python to R
+   - Seamless workflow in a single document
+
+### Key Advantages of Multi-Language Quarto Documents
+
+- **Flexibility**: Use the best tool for each task
+- **Reproducibility**: All analysis in one place
+- **Collaboration**: Teams with different language preferences can work together
+- **Learning**: Compare approaches between languages side-by-side
+
+This makes Quarto an incredibly powerful tool for data science, research, and technical documentation!
