@@ -1,0 +1,366 @@
+---
+title: "Time Series Handling in R Programming"
+format: html
+author: "R Tutorial Series"
+date: today
+---
+
+## Introduction to Time Series in R
+
+Time series data represents observations collected at regular time intervals. R provides the `ts` object class specifically designed for handling time series data efficiently.
+
+## What is a ts Object?
+
+A `ts` object is a vector or matrix with additional attributes:
+- **Start**: The time of the first observation
+- **End**: The time of the last observation
+- **Frequency**: Number of observations per unit time
+
+## Creating Time Series Objects
+
+### Basic ts Object Creation
+
+```{r}
+# Create a simple time series
+data <- c(23, 45, 67, 89, 34, 56, 78, 90, 12, 34, 56, 78)
+
+# Create ts object with monthly frequency starting Jan 2020
+ts_monthly <- ts(data, start = c(2020, 1), frequency = 12)
+print(ts_monthly)
+```
+
+### Understanding Frequency Parameter
+
+```{r}
+# Quarterly data (frequency = 4)
+quarterly_data <- c(100, 120, 135, 150, 160, 175, 180, 190)
+ts_quarterly <- ts(quarterly_data, start = c(2020, 1), frequency = 4)
+print(ts_quarterly)
+
+# Annual data (frequency = 1)
+annual_data <- c(1500, 1800, 2100, 2400, 2700)
+ts_annual <- ts(annual_data, start = 2018, frequency = 1)
+print(ts_annual)
+
+# Daily data (frequency = 7 for weekly pattern)
+daily_data <- rnorm(28, mean = 50, sd = 10)
+ts_daily <- ts(daily_data, start = 1, frequency = 7)
+print(ts_daily)
+```
+
+## Accessing Time Series Properties
+
+```{r}
+# Create sample time series
+sales <- ts(c(120, 135, 150, 160, 145, 155, 170, 180, 165, 175, 190, 200),
+            start = c(2023, 1), frequency = 12)
+
+# Get start time
+start(sales)
+
+# Get end time
+end(sales)
+
+# Get frequency
+frequency(sales)
+
+# Get the cycle (position in the seasonal cycle)
+cycle(sales)
+
+# Get time index
+time(sales)
+```
+
+## Subsetting Time Series
+
+```{r}
+# Create a longer time series
+revenue <- ts(rnorm(36, mean = 1000, sd = 100),
+              start = c(2021, 1), frequency = 12)
+
+# Extract specific time window
+subset_2022 <- window(revenue, start = c(2022, 1), end = c(2022, 12))
+print(subset_2022)
+
+# Extract specific quarters
+q1_q2 <- window(revenue, start = c(2021, 1), end = c(2021, 6))
+print(q1_q2)
+
+# Extract using numeric indexing
+first_year <- revenue[1:12]
+print(first_year)
+```
+
+## Plotting Time Series
+
+```{r}
+# Create sample data with trend and seasonality
+set.seed(123)
+trend <- seq(100, 200, length.out = 48)
+seasonal <- rep(c(-10, -5, 5, 10), 12)
+noise <- rnorm(48, 0, 5)
+ts_data <- ts(trend + seasonal + noise, start = c(2020, 1), frequency = 12)
+
+# Basic plot
+plot(ts_data,
+     main = "Monthly Sales Data",
+     xlab = "Year",
+     ylab = "Sales ($1000s)",
+     col = "blue",
+     lwd = 2)
+
+# Add a grid
+grid()
+```
+
+## Time Series Decomposition
+
+Time series often have three components: **trend**, **seasonal**, and **irregular**.
+
+```{r}
+# Create time series with clear components
+t <- 1:120
+trend_component <- 0.5 * t + 50
+seasonal_component <- 10 * sin(2 * pi * t / 12)
+random_component <- rnorm(120, 0, 3)
+ts_composite <- ts(trend_component + seasonal_component + random_component,
+                   start = c(2015, 1), frequency = 12)
+
+# Decompose the time series
+decomposed <- decompose(ts_composite)
+
+# View components
+plot(decomposed)
+
+# Access individual components
+print("Trend component (first 12 values):")
+print(head(decomposed$trend, 12))
+
+print("Seasonal component (first 12 values):")
+print(head(decomposed$seasonal, 12))
+```
+
+## Working with Multiple Time Series
+
+```{r}
+# Create multiple time series
+sales_A <- ts(rnorm(24, mean = 100, sd = 10), start = c(2022, 1), frequency = 12)
+sales_B <- ts(rnorm(24, mean = 120, sd = 15), start = c(2022, 1), frequency = 12)
+sales_C <- ts(rnorm(24, mean = 90, sd = 8), start = c(2022, 1), frequency = 12)
+
+# Combine into multivariate time series
+sales_combined <- cbind(sales_A, sales_B, sales_C)
+colnames(sales_combined) <- c("Product A", "Product B", "Product C")
+
+print(sales_combined[1:6, ])
+
+# Plot multiple series
+plot(sales_combined,
+     main = "Sales Comparison",
+     xlab = "Year")
+```
+
+## Common Time Series Operations
+
+### Lagging and Differencing
+
+```{r}
+# Create sample time series
+prices <- ts(c(100, 102, 104, 103, 105, 107, 106, 108, 110, 109, 111, 113),
+             start = c(2023, 1), frequency = 12)
+
+# Lag the series (shift backward)
+prices_lag1 <- lag(prices, k = -1)
+print("Original vs Lagged:")
+print(cbind(prices, prices_lag1)[1:6])
+
+# First difference (useful for removing trend)
+prices_diff <- diff(prices)
+print("First Difference:")
+print(prices_diff)
+
+# Second difference
+prices_diff2 <- diff(prices, differences = 2)
+print("Second Difference:")
+print(prices_diff2)
+
+# Seasonal difference (for monthly data, lag 12)
+ts_seasonal <- ts(rnorm(36, mean = 100, sd = 10),
+                  start = c(2021, 1), frequency = 12)
+seasonal_diff <- diff(ts_seasonal, lag = 12)
+print("Seasonal Difference:")
+print(seasonal_diff)
+```
+
+### Aggregating Time Series
+
+```{r}
+# Monthly to quarterly aggregation
+monthly_sales <- ts(c(120, 135, 150, 160, 145, 155,
+                      170, 180, 165, 175, 190, 200),
+                    start = c(2023, 1), frequency = 12)
+
+# Aggregate to quarterly (sum)
+quarterly_sales <- aggregate(monthly_sales, nfrequency = 4, FUN = sum)
+print("Quarterly Sales (Sum):")
+print(quarterly_sales)
+
+# Aggregate to quarterly (mean)
+quarterly_avg <- aggregate(monthly_sales, nfrequency = 4, FUN = mean)
+print("Quarterly Sales (Average):")
+print(quarterly_avg)
+```
+
+## Working with Built-in Datasets
+
+R includes several time series datasets for practice.
+
+```{r}
+# AirPassengers dataset (monthly airline passengers 1949-1960)
+data(AirPassengers)
+print(AirPassengers)
+
+# Basic information
+cat("Start:", start(AirPassengers), "\n")
+cat("End:", end(AirPassengers), "\n")
+cat("Frequency:", frequency(AirPassengers), "\n")
+
+# Plot
+plot(AirPassengers,
+     main = "Monthly Airline Passengers (1949-1960)",
+     xlab = "Year",
+     ylab = "Number of Passengers",
+     col = "darkblue",
+     lwd = 2)
+
+# Decomposition
+air_decomp <- decompose(AirPassengers)
+plot(air_decomp)
+```
+
+## Practical Example: Sales Analysis
+
+```{r}
+# Simulate 3 years of monthly sales data
+set.seed(456)
+months <- 36
+base_sales <- 5000
+growth_rate <- 50
+seasonal_pattern <- c(0.8, 0.85, 0.95, 1.0, 1.05, 1.1,
+                      1.15, 1.1, 1.05, 1.0, 1.15, 1.3)
+
+# Generate sales with trend and seasonality
+monthly_sales_data <- numeric(months)
+for (i in 1:months) {
+  trend <- base_sales + (i - 1) * growth_rate
+  seasonal <- seasonal_pattern[(i - 1) %% 12 + 1]
+  noise <- rnorm(1, mean = 0, sd = 200)
+  monthly_sales_data[i] <- trend * seasonal + noise
+}
+
+# Create time series
+sales_ts <- ts(monthly_sales_data, start = c(2021, 1), frequency = 12)
+
+# Analyze the data
+cat("Summary Statistics:\n")
+print(summary(sales_ts))
+
+cat("\nAnnual Totals:\n")
+annual_total <- aggregate(sales_ts, nfrequency = 1, FUN = sum)
+print(annual_total)
+
+# Visualization
+par(mfrow = c(2, 2))
+
+# Original series
+plot(sales_ts, main = "Original Sales Data",
+     ylab = "Sales ($)", col = "blue", lwd = 2)
+
+# Decomposition
+decomp_sales <- decompose(sales_ts)
+plot(decomp_sales$trend, main = "Trend Component",
+     ylab = "Sales ($)", col = "red", lwd = 2)
+plot(decomp_sales$seasonal, main = "Seasonal Component",
+     ylab = "Sales ($)", col = "green", lwd = 2)
+plot(decomp_sales$random, main = "Random Component",
+     ylab = "Sales ($)", col = "purple")
+
+par(mfrow = c(1, 1))
+```
+
+## Converting to and from ts Objects
+
+```{r}
+# From vector to ts
+vec_data <- c(10, 20, 30, 40, 50, 60)
+ts_from_vec <- ts(vec_data, start = 2020, frequency = 1)
+print(ts_from_vec)
+
+# From ts to vector
+back_to_vec <- as.vector(ts_from_vec)
+print(back_to_vec)
+
+# From ts to data frame with time index
+df_from_ts <- data.frame(
+  time = as.numeric(time(ts_from_vec)),
+  value = as.numeric(ts_from_vec)
+)
+print(df_from_ts)
+```
+
+## Advanced: Creating Irregular Time Series with zoo
+
+For irregular time series (non-equally spaced), use the `zoo` package:
+
+```{r}
+# Install if needed: install.packages("zoo")
+library(zoo)
+
+# Create irregular time series
+dates <- as.Date(c("2023-01-01", "2023-01-05", "2023-01-12",
+                   "2023-01-20", "2023-02-01"))
+values <- c(100, 105, 103, 108, 110)
+
+irregular_ts <- zoo(values, dates)
+print(irregular_ts)
+
+# Plot
+plot(irregular_ts,
+     main = "Irregular Time Series",
+     xlab = "Date",
+     ylab = "Value",
+     type = "b",
+     pch = 19,
+     col = "blue")
+```
+
+## Key Takeaways
+
+1. **ts() function**: Creates time series objects with `start`, `frequency` parameters
+2. **Frequency values**:
+   - Annual: 1
+   - Quarterly: 4
+   - Monthly: 12
+   - Weekly: 52 (or 7 for daily with weekly pattern)
+3. **window()**: Extracts subsets of time series
+4. **decompose()**: Separates trend, seasonal, and random components
+5. **diff()**: Computes differences for stationarity
+6. **aggregate()**: Converts to lower frequency
+7. **Built-in datasets**: AirPassengers, Nile, sunspot.year, etc.
+
+## Practice Exercises
+
+Try these exercises to reinforce your learning:
+
+1. Create a quarterly time series for 5 years starting in 2019
+2. Extract data for just the year 2021 from a longer series
+3. Plot a time series and add a horizontal line at the mean
+4. Decompose the `AirPassengers` dataset and analyze the seasonal pattern
+5. Create a monthly time series with a strong seasonal pattern and visualize it
+
+## Useful Resources
+
+- `?ts` - Help documentation for time series
+- `?decompose` - Time series decomposition
+- `?window` - Subsetting time series
+- Packages: `forecast`, `zoo`, `xts` for advanced time series analysis
